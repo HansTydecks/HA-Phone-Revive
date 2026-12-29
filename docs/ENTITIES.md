@@ -54,7 +54,7 @@ Die IDs in HA entstehen aus dem Gerätenamen und dem Anzeigenamen, z. B.
 |---|---|
 | camera | Kamera (Bild, bei MQTT alle 10 s) |
 | camera_enabled, camera_facing, camera_rotation, camera_fps, camera_quality | Einstellungen |
-| camera_stream_url, camera_clients | MJPEG-Stream |
+| camera_stream_url, camera_clients, camera_token | MJPEG-Stream, Zugriffsschutz (Token) |
 | motion, motion_sensitivity, wake_on_motion | Bewegungsmelder |
 
 ## Audio und Sprache

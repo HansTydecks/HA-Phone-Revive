@@ -74,7 +74,7 @@ tests/         Integrationstests gegen aioesphomeapi, MQTT und einen echten HA-K
 tools/         fetch-boinc.sh holt den BOINC-Client für die APK
 ```
 
-Bauen und Testen: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md) · Plan und Hintergründe:
+Bauen und Testen: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md) · Geräte-Tests: [docs/TESTPROTOKOLL.md](docs/TESTPROTOKOLL.md) · Plan und Hintergründe:
 [docs/PLAN.md](docs/PLAN.md)
 
 ## Lizenz

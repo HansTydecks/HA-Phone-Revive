@@ -130,6 +130,18 @@ Forschung.
   (z. B. für go2rtc oder Frigate).
 - Bewegung wird auf dem Gerät erkannt („Bewegung“, Empfindlichkeit einstellbar).
 
+RTSP oder WebRTC (z. B. für Frigate oder flüssige Live-Ansicht im Dashboard) liefert go2rtc, das
+den MJPEG-Stream umsetzt. Eintrag in der go2rtc-Konfiguration (Add-on oder Frigate):
+
+```yaml
+streams:
+  flur_panel:
+    - http://192.168.1.50:8080/stream.mjpeg
+    - "ffmpeg:flur_panel#video=h264"
+```
+
+Mit gesetztem „Stream-Token“ (Entity am Gerät) ist der Stream nur noch mit `?token=…` erreichbar; die Entity „Stream-URL“ zeigt die vollständige Adresse.
+
 ## 9. Updates
 
 Die App prüft alle 6 Stunden die GitHub-Releases („Update verfügbar“). „Update installieren“

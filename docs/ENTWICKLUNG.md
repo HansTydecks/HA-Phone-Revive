@@ -52,8 +52,20 @@ und als `phonerevive-1.2.3.apk` veröffentlichen. Die Geräte finden das Update 
 - `kiosk/*`: Oberfläche (WebView, Lite-Panel, Bild), `KioskBus` verbindet Dienst und Oberfläche
 - `core`: alles, was ohne Android testbar ist (Protokolle, Regelungen)
 
-## Noch nicht auf echten Geräten erprobt
+## Test auf Gerät oder Emulator
 
-Die Protokolle und die Logik sind gegen Home Assistant, aioesphomeapi, MQTT und BOINC getestet.
-Die Android-Teile (Kamera, Sensoren, Mikrofon, BLE, Root-Ladeschalter, Device Owner) sind
-gebaut und durch Lint geprüft, aber noch nicht auf Geräten der Testmatrix gelaufen.
+```bash
+adb forward tcp:16053 tcp:6053 && adb forward tcp:18080 tcp:8080
+python tests/integration/test_android_device.py 127.0.0.1 16053 <ESPHome-Schlüssel> [emulator-5554]
+```
+
+Startet einen HA-Kern, richtet das Gerät über die ESPHome-Integration ein und prüft Bildschirm,
+Kamera, Stream, Sensoren, Akkuschutz mit Steckdose und die Flotten-Integration. Mit
+Emulator-Seriennummer verstellt es Akku und Lichtsensor über die Emulator-Konsole. Emulatoren
+ohne KVM: `ANDROID_I_WANT_MY_TCG=yes emulator -avd … -accel off -no-window`. Ergebnisse:
+[TESTPROTOKOLL.md](TESTPROTOKOLL.md).
+
+## Grenzen der Tests
+
+Root-Ladeschalter, IR, BLE mit echten Geräten, Wärme im Dauerlauf, Assist mit echter Pipeline und
+BOINC mit angemeldetem Projekt lassen sich nur auf echten Geräten prüfen.

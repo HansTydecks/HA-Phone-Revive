@@ -76,6 +76,16 @@ class CameraCapability(sat: SatelliteContext, private val withMotion: Boolean) :
         registry.register(EntitySpec("camera_quality", "JPEG-Qualität", EntityKind.NUMBER, unit = "%", min = 30f, max = 95f, step = 5f, category = EntityCategory.CONFIG), quality.toFloat()) { c ->
             if (c is Command.SetNumber) { quality = c.value.toInt(); store.putInt("camera.quality", quality); registry.update("camera_quality", c.value) }
         }
+        registry.register(EntitySpec("camera_token", "Stream-Token", EntityKind.TEXT, icon = "mdi:key", category = EntityCategory.CONFIG, password = true, textMaxLength = 64),
+            store.getString("camera.token", "")) { c ->
+            if (c is Command.SetText) {
+                // Leer = Stream ohne Schutz; sonst nur mit ?token=… erreichbar
+                val t = c.value.trim().filter { it.isLetterOrDigit() || it == '-' || it == '_' }
+                store.putString("camera.token", t)
+                registry.update("camera_token", t)
+                tick()
+            }
+        }
         registry.register(EntitySpec("camera_stream_url", "Stream-URL", EntityKind.TEXT_SENSOR, icon = "mdi:cctv", category = EntityCategory.DIAGNOSTIC))
         registry.register(EntitySpec("camera_clients", "Stream-Zuschauer", EntityKind.SENSOR, icon = "mdi:eye", category = EntityCategory.DIAGNOSTIC), 0f)
         if (withMotion) {
@@ -260,7 +270,8 @@ class CameraCapability(sat: SatelliteContext, private val withMotion: Boolean) :
 
     override fun tick() {
         registry.update("camera_clients", clients.get().toFloat())
-        registry.update("camera_stream_url", "http://${NetUtil.ipAddress(ctx)}:${sat.config.mjpegPort}/stream.mjpeg")
+        val token = store.getString("camera.token", "")
+        registry.update("camera_stream_url", "http://${NetUtil.ipAddress(ctx)}:${sat.config.mjpegPort}/stream.mjpeg" + if (token.isNotEmpty()) "?token=$token" else "")
     }
 
     // ---------- MJPEG-HTTP-Server ----------
