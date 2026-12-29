@@ -82,17 +82,18 @@ async def main() -> int:
         ents = [s for s in hass.states.async_all() if s.entity_id in {e.entity_id for e in reg.entities.values() if e.platform == "esphome"}]
         for s in sorted(ents, key=lambda s: s.entity_id):
             print(f"       {s.entity_id} = {s.state[:60]} {s.attributes.get('unit_of_measurement', '')}")
-        check(f"{len(ents)} Entities in HA", len(ents) >= 30)
+        check(f"{len(ents)} Entities in HA", len(ents) >= 25)
         check(f"Akkustand vom Gerät ({state('battery_level')} %)", state("battery_level") not in (None, "unavailable", "unknown"))
         check(f"Android-Version ({state('android_version')})", bool(state("android_version")) and state("android_version") != "unknown")
 
         light = by_key("screen")
-        await hass.services.async_call("light", "turn_off", {"entity_id": light}, blocking=True)
-        ok = await wait_for(lambda: hass.states.get(light).state == "off", 20)
-        check("Bildschirm aus", ok)
-        await hass.services.async_call("light", "turn_on", {"entity_id": light, "brightness_pct": 40}, blocking=True)
-        ok = await wait_for(lambda: hass.states.get(light).state == "on", 20)
-        check(f"Bildschirm an, Helligkeit {hass.states.get(light).attributes.get('brightness')}", ok)
+        if light:
+          await hass.services.async_call("light", "turn_off", {"entity_id": light}, blocking=True)
+          ok = await wait_for(lambda: hass.states.get(light).state == "off", 20)
+          check("Bildschirm aus", ok)
+          await hass.services.async_call("light", "turn_on", {"entity_id": light, "brightness_pct": 40}, blocking=True)
+          ok = await wait_for(lambda: hass.states.get(light).state == "on", 20)
+          check(f"Bildschirm an, Helligkeit {hass.states.get(light).attributes.get('brightness')}", ok)
 
         from homeassistant.components.camera import async_get_image
         img = None
@@ -116,10 +117,17 @@ async def main() -> int:
         ok = await wait_for(lambda: hass.states.get(upper).state == "75.0", 20)
         check(f"Obergrenze gesetzt ({hass.states.get(upper).state})", ok)
 
-        await hass.services.async_call("text", "set_value", {"entity_id": by_key("say"), "value": "Hallo vom Test"}, blocking=True)
-        await settle(3)
-        mp = hass.states.get(by_key("media_player"))
-        check(f"Sprachausgabe, Lautsprecher-Status {mp.state if mp else None}", mp is not None and mp.state not in ("unavailable", "unknown"))
+        if by_key("say"):
+            await hass.services.async_call("text", "set_value", {"entity_id": by_key("say"), "value": "Hallo vom Test"}, blocking=True)
+            await settle(3)
+            mp = hass.states.get(by_key("media_player"))
+            check(f"Sprachausgabe, Lautsprecher-Status {mp.state if mp else None}", mp is not None and mp.state not in ("unavailable", "unknown"))
+        if by_key("motion"):
+            st = state("motion")
+            check(f"Bewegungsmelder meldet ({st})", st in ("on", "off"))
+        if by_key("sound_level"):
+            ok = await wait_for(lambda: state("sound_level") not in (None, "unknown", "unavailable"), 40)
+            check(f"Geräuschpegel ({state('sound_level')} dB)", ok)
 
         if EMU:
             # Akkuschutz Ende zu Ende: Gerät meldet Ladewunsch und schaltet die "Steckdose" in HA

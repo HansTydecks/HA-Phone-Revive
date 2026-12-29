@@ -242,6 +242,7 @@ class WizardActivity : Activity() {
 
     private fun stepPermissions(b: LinearLayout) {
         b.addView(ui.title("Berechtigungen und Kiosk"))
+        DeviceProbe.grantPermissionsAsOwner(this)
         val perms = neededPermissions()
         val missing = perms.filter { Build.VERSION.SDK_INT >= 23 && checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (Build.VERSION.SDK_INT >= 23 && missing.isNotEmpty()) {

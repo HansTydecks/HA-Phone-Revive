@@ -44,6 +44,31 @@ object DeviceProbe {
         )
     }
 
+    /**
+     * Als Device Owner (ab Android 6) erteilt sich die App alle angeforderten Laufzeit-Berechtigungen
+     * selbst, damit ein Kiosk-Gerät ohne Antippen von Dialogen läuft. Gibt die Anzahl neu erteilter zurück.
+     */
+    fun grantPermissionsAsOwner(ctx: Context): Int {
+        if (android.os.Build.VERSION.SDK_INT < 23 || !isDeviceOwner(ctx)) return 0
+        val dpm = ctx.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        val admin = de.phonerevive.app.AdminReceiver.component(ctx)
+        val requested = runCatching {
+            ctx.packageManager.getPackageInfo(ctx.packageName, android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions
+        }.getOrNull() ?: return 0
+        var granted = 0
+        for (perm in requested) {
+            if (ctx.checkSelfPermission(perm) == android.content.pm.PackageManager.PERMISSION_GRANTED) continue
+            val dangerous = runCatching {
+                val info = ctx.packageManager.getPermissionInfo(perm, 0)
+                @Suppress("DEPRECATION")
+                (info.protectionLevel and android.content.pm.PermissionInfo.PROTECTION_MASK_BASE) == android.content.pm.PermissionInfo.PROTECTION_DANGEROUS
+            }.getOrDefault(false)
+            if (!dangerous) continue
+            if (runCatching { dpm.setPermissionGrantState(admin, ctx.packageName, perm, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED) }.getOrDefault(false)) granted++
+        }
+        return granted
+    }
+
     fun isDeviceOwner(ctx: Context): Boolean {
         val dpm = ctx.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         return runCatching { dpm.isDeviceOwnerApp(ctx.packageName) }.getOrDefault(false)

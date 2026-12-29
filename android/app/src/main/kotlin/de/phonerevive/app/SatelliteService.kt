@@ -1,5 +1,7 @@
 package de.phonerevive.app
 
+import de.phonerevive.app.platform.DeviceProbe
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -32,6 +34,7 @@ class SatelliteService : Service() {
     override fun onCreate() {
         super.onCreate()
         startForeground(NOTIFICATION_ID, notification("Startet …"))
+        DeviceProbe.grantPermissionsAsOwner(this).let { if (it > 0) Log.i("Service", "$it Berechtigungen als Device Owner erteilt") }
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "phonerevive:service").apply { setReferenceCounted(false); acquire() }
         val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
