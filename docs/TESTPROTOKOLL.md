@@ -85,6 +85,22 @@ einem tmpfs. Das Skript spielt den Kernel und zieht bei „1“ das Netzteil des
 | 85 %: App schreibt „1“ (Laden aus), Ladewunsch aus | ✓ |
 | 15 %: App schreibt „0“ (Laden an), Ladewunsch an | ✓ |
 
+## Dauerlauf im Emulator (`soak_android.py`, Android 7, 60 Minuten)
+
+58 Runden: jede Minute neu verbinden, alle Entities und Zustände holen, Akku 15–85 % verstellen.
+
+| Wert | Anfang | Ende |
+|---|---|---|
+| Fehlerfreie Runden | | 58 von 58 |
+| App-Prozess | 1 | derselbe (kein Absturz, kein Neustart) |
+| Speicher (PSS) | 24,9 MB | 25,6 MB |
+| Threads | 30 | 33 (seit Minute 20 konstant) |
+| Datei-Handles | 80 | 80 |
+
+Kein Speicher-, Thread- oder Socket-Leck, auch nicht durch die neuen Sende-Threads pro
+Verbindung. Die Akkutemperatur meldet der Emulator nicht (0 °C); dafür braucht es ein echtes
+Gerät.
+
 ## Nicht im Emulator prüfbar
 
 - **Root-Ladeschalter auf echten Modellen:** welcher der 30 bekannten Schalter auf einem Gerät
