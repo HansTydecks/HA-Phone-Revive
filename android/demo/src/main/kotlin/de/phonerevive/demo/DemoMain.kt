@@ -1,4 +1,4 @@
-package de.phonerevive.core.demo
+package de.phonerevive.demo
 
 import de.phonerevive.core.entity.ActionArg
 import de.phonerevive.core.entity.ArgType

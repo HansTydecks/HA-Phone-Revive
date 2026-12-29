@@ -16,4 +16,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "PhoneRevive"
-include(":core", ":app")
+include(":core", ":demo", ":app")

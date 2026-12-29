@@ -11,7 +11,7 @@ import time
 
 import paho.mqtt.client as mqtt
 
-CORE = sys.argv[1] if len(sys.argv) > 1 else "android/core/build/install/core/bin/core"
+CORE = sys.argv[1] if len(sys.argv) > 1 else "android/demo/build/install/demo/bin/demo"
 
 
 def free_port() -> int:

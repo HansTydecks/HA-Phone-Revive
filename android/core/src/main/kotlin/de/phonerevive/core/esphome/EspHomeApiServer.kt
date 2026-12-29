@@ -69,6 +69,9 @@ class EspHomeApiServer(
 
     val clientCount: Int get() = connections.count { it.authenticated }
 
+    /** HA hat den Sprach-Satelliten abonniert. */
+    val voiceReady: Boolean get() = connections.any { it.voiceSubscribed }
+
     override val connected: Boolean get() = connections.any { it.authenticated }
 
     fun start() {
@@ -161,10 +164,12 @@ class EspHomeApiServer(
     private val voiceTarget: Connection? get() = connections.firstOrNull { it.voiceSubscribed }
 
     /** Startet eine Sprach-Pipeline in HA. Gibt false zurück, wenn HA nicht als Satellit verbunden ist. */
-    fun startVoicePipeline(conversationId: String = "", wakeWordPhrase: String = ""): Boolean {
+    /** [useWakeWord]: HA erkennt das Wake-Word selbst (openWakeWord), das Gerät streamt dauerhaft. */
+    fun startVoicePipeline(conversationId: String = "", useWakeWord: Boolean = false): Boolean {
         val c = voiceTarget ?: return false
+        val flags = 1 /* USE_VAD */ or (if (useWakeWord) 2 /* USE_WAKE_WORD */ else 0)
         c.send(Msg.VOICE_ASSISTANT_REQUEST, ProtoWriter().bool(1, true).string(2, conversationId)
-            .uint32(3, 1 /* USE_VAD */).string(5, wakeWordPhrase).toByteArray())
+            .uint32(3, flags).toByteArray())
         return true
     }
 

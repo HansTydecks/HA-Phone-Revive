@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Phone Revive</string>
+    <string name="admin_label">Phone Revive Kiosk</string>
+    <string name="admin_description">Erlaubt Phone Revive, den Bildschirm auszuschalten und das Gerät als Kiosk zu sperren.</string>
+</resources>
