@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Phone Revive",
+        "description": "Legt eine Übersicht über alle Phone-Revive-Geräte an (ESPHome und MQTT). Die Geräte werden automatisch gefunden."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Bereits eingerichtet."
+    }
+  },
+  "services": {
+    "update_all": {
+      "name": "Alle Geräte aktualisieren",
+      "description": "Installiert das App-Update auf allen Geräten, für die eines verfügbar ist.",
+      "fields": {"force": {"name": "Erzwingen", "description": "Update-Taste auf allen Geräten drücken, auch ohne bekanntes Update."}}
+    },
+    "restart_all": {"name": "Alle Apps neu starten", "description": "Startet die Phone-Revive-App auf allen Geräten neu."},
+    "set_compute_allowed": {
+      "name": "Rechnen erlauben",
+      "description": "Schaltet „Rechnen erlaubt“ auf allen Geräten ein oder aus.",
+      "fields": {"allowed": {"name": "Erlaubt", "description": "BOINC-Rechnen erlauben."}}
+    }
+  }
+}

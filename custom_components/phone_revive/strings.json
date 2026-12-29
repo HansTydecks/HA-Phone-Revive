@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Phone Revive",
+        "description": "Adds a fleet overview of all Phone Revive devices (ESPHome and MQTT). Devices are found automatically."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured."
+    }
+  },
+  "services": {
+    "update_all": {
+      "name": "Update all devices",
+      "description": "Installs the app update on every device that has one available.",
+      "fields": {"force": {"name": "Force", "description": "Press the update button on all devices, even without a known update."}}
+    },
+    "restart_all": {"name": "Restart all apps", "description": "Restarts the Phone Revive app on every device."},
+    "set_compute_allowed": {
+      "name": "Allow computing",
+      "description": "Turns 'compute allowed' on or off on every device.",
+      "fields": {"allowed": {"name": "Allowed", "description": "Allow BOINC computing."}}
+    }
+  }
+}

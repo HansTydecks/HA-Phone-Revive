@@ -82,7 +82,8 @@ data class DeviceFeatures(
         Capability.BLE_PROXY -> hasBluetoothLe
         Capability.IR -> hasIrEmitter
         Capability.SENSORS -> hasLightSensor || hasProximitySensor || hasPressureSensor || hasAccelerometer
-        Capability.COMPUTE -> sdkInt >= 21 && supportedAbis.any { it in BOINC_ABIS }
+        // Die BOINC-Binärdateien sind für API 16 gebaut, laufen also auf allen unterstützten Versionen
+        Capability.COMPUTE -> supportedAbis.any { it in BOINC_ABIS }
         else -> true
     }
 

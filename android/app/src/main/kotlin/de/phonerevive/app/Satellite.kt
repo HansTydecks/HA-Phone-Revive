@@ -119,9 +119,10 @@ class Satellite(private val ctx: Context, val config: Config) {
 
         ticker = Thread({
             while (!stopped) {
-                try { Thread.sleep(30_000) } catch (e: InterruptedException) { break }
+                // Erst ticken, dann warten: Diagnosewerte (IP, Laufzeit, …) sind sofort da
                 for (c in capabilities) runCatching { c.tick() }.onFailure { Log.w("Satellite", "tick ${c.javaClass.simpleName}: $it") }
                 runCatching { compute?.tick() }
+                try { Thread.sleep(30_000) } catch (e: InterruptedException) { break }
             }
         }, "satellite-tick").apply { isDaemon = true; start() }
         Log.i("Satellite", "Satellit läuft: ${capabilities.size} Fähigkeiten, Profil ${config.profile.title}")

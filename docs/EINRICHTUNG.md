@@ -146,3 +146,27 @@ Eigene Quelle: Entity „Update-Quelle“ auf eine URL mit gleichem JSON-Format 
 | Dashboard bleibt weiß | WebView zu alt → Anzeige „Lite-Panel“. |
 | BOINC rechnet nicht | „Rechenstatus“ lesen; Konto-Schlüssel gesetzt? Projekt erreichbar? |
 | App abgestürzt | Startet nach 3 s neu, Watchdog alle 5 min. Grund in „Letzter Absturz“. |
+
+## Hinweis: Vollbild-Hinweis beim ersten Start
+
+Android zeigt beim ersten Vollbild-Start einmalig „Zum Beenden des Vollbildmodus von oben wischen“.
+Bis du auf OK tippst, nimmt der Bildschirm keine Berührungen an (auch nicht die Admin-Geste).
+Per USB lässt sich der Hinweis vorab bestätigen:
+
+```bash
+adb shell settings put secure immersive_mode_confirmations confirmed
+```
+
+## Flotte
+
+Die Integration **Phone Revive** (Ordner `custom_components/phone_revive`, über HACS als
+benutzerdefiniertes Repository installierbar) findet alle Geräte automatisch, egal ob über ESPHome
+oder MQTT eingebunden. Sie legt an:
+
+- Sensoren *Geräte*, *Geräte online*, *Rechnende Geräte*, *Geräte mit Ladewunsch*,
+  *Geräte mit Akku-Warnung*, *Geräte mit Update*. Die Attribute zeigen pro Gerät Akkustand,
+  Temperatur, Version, Profil und Rechenstatus; *Rechnende Geräte* zeigt zusätzlich die Credits gesamt.
+- Aktionen `phone_revive.update_all`, `phone_revive.restart_all` und
+  `phone_revive.set_compute_allowed`.
+
+Einrichten: Einstellungen → Geräte & Dienste → Integration hinzufügen → „Phone Revive“.

@@ -10,7 +10,8 @@ enum class StateClass(val esphome: Int, val mqtt: String?) { NONE(0, null), MEAS
 /** Zustand eines Lichts (Bildschirm, Taschenlampe). Helligkeit 0..1. */
 data class LightState(val on: Boolean, val brightness: Float = 1f)
 
-enum class MediaState(val esphome: Int) { IDLE(1), PLAYING(2), PAUSED(3), ANNOUNCING(4) }
+// ANNOUNCING wird als PLAYING (2) gemeldet: HA (getestet bis 2026.2) kennt den Wert 4 nicht und wirft KeyError
+enum class MediaState(val esphome: Int) { IDLE(1), PLAYING(2), PAUSED(3), ANNOUNCING(2) }
 
 data class MediaPlayerState(val state: MediaState, val volume: Float, val muted: Boolean)
 

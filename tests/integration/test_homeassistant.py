@@ -12,6 +12,7 @@ import logging
 import os
 import subprocess
 import sys
+import shutil
 import tempfile
 
 from homeassistant import bootstrap, runner
@@ -32,6 +33,8 @@ async def main() -> int:
         if not line and proc.poll() is not None:
             raise SystemExit("Demo-Satellit startet nicht")
     cfg = tempfile.mkdtemp(prefix="ha-")
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    shutil.copytree(os.path.join(root, "custom_components"), os.path.join(cfg, "custom_components"))
     with open(os.path.join(cfg, "configuration.yaml"), "w") as f:
         f.write("homeassistant:\n  name: Test\n  latitude: 52.5\n  longitude: 13.4\n  elevation: 0\n"
                 "  unit_system: metric\n  time_zone: Europe/Berlin\nhttp:\n  server_port: 18123\n"
@@ -121,6 +124,23 @@ async def main() -> int:
         # ... und bekommt HA-Zustände (so kommt z. B. der PV-Überschuss aufs Gerät)
         echo = next(s.entity_id for s in ents if s.entity_id.startswith("sensor.") and "ha_zustand" in s.entity_id)
         check(f"Gerät sieht HA-Zustand ({hass.states.get(echo).state})", hass.states.get(echo).state == "on")
+
+        # Flotten-Integration (custom_components/phone_revive)
+        r = await hass.config_entries.flow.async_init("phone_revive", context={"source": "user"})
+        r = await hass.config_entries.flow.async_configure(r["flow_id"], {})
+        check("Flotten-Integration eingerichtet", r.get("type") == "create_entry")
+        await settle(2)
+        fleet = hass.states.get("sensor.phone_revive_gerate")
+        check(f"Flotte: {fleet.state if fleet else None} Gerät, Attribute {dict(fleet.attributes).get('Demo Satellit') if fleet else None}",
+              fleet is not None and fleet.state == "1" and "akku" in fleet.attributes.get("Demo Satellit", {}))
+        online = hass.states.get("sensor.phone_revive_gerate_online")
+        check(f"Flotte: online = {online.state if online else None}", online is not None and online.state == "1")
+        await hass.services.async_call("phone_revive", "set_compute_allowed", {"allowed": False}, blocking=True)
+        await settle()
+        check(f"Flotte: Rechnen auf allen Geräten aus ({hass.states.get(sw).state})", hass.states.get(sw).state == "off")
+        await hass.services.async_call("phone_revive", "set_compute_allowed", {"allowed": True}, blocking=True)
+        await settle()
+        check(f"Flotte: Rechnen auf allen Geräten an ({hass.states.get(sw).state})", hass.states.get(sw).state == "on")
 
         bat = next(s.entity_id for s in ents if s.entity_id.startswith("sensor.") and s.attributes.get("unit_of_measurement") == "%")
         v1 = hass.states.get(bat).state

@@ -53,6 +53,13 @@ Ausführlich: [docs/EINRICHTUNG.md](docs/EINRICHTUNG.md) · Alle Entities:
 Importieren: in HA unter **Einstellungen → Automationen → Blueprints → Blueprint importieren**
 die GitHub-URL der Datei einfügen.
 
+## Flotten-Übersicht (HACS)
+
+`custom_components/phone_revive` findet alle Phone-Revive-Geräte (ESPHome und MQTT) und zeigt
+Sensoren wie *Geräte online*, *Rechnende Geräte* oder *Geräte mit Akku-Warnung*, mit Details
+pro Gerät. Aktionen für alle Geräte: Updates installieren, Apps neu starten, Rechnen erlauben.
+In HACS dieses Repository als benutzerdefiniertes Repository (Typ Integration) hinzufügen.
+
 ## Aufbau
 
 ```
@@ -62,6 +69,7 @@ android/app    Android-App: Dienst, Fähigkeiten (Kamera, Sensoren, Assist, BLE,
                Lite-Panel, Assistent, Updates
 android/demo   Demo-Satellit für den PC (zum Testen mit HA ohne Android-Gerät)
 ha/blueprints  Blueprints für Home Assistant
+custom_components/phone_revive   HA-Integration für die Flotten-Übersicht
 tests/         Integrationstests gegen aioesphomeapi, MQTT und einen echten HA-Kern
 tools/         fetch-boinc.sh holt den BOINC-Client für die APK
 ```

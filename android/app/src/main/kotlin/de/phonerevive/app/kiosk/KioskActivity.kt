@@ -125,7 +125,6 @@ class KioskActivity : Activity(), KioskBus.Listener {
             }
             else -> View(this).apply { setBackgroundColor(Color.BLACK) }
         }
-        view.setOnTouchListener { _, ev -> onTouch(ev); false }
         root.addView(view, 0, FrameLayout.LayoutParams(-1, -1))
         content = view
     }
@@ -148,12 +147,13 @@ class KioskActivity : Activity(), KioskBus.Listener {
         }
     }
 
-    private fun onTouch(ev: MotionEvent) {
-        KioskBus.touched()
-        if (ev.action != MotionEvent.ACTION_DOWN) return
-        if (ev.x < dp(80) && ev.y < dp(80)) {
-            val now = System.currentTimeMillis()
-            cornerTaps = if (now - lastCornerTap < 600) cornerTaps + 1 else 1
+    /** Admin-Geste: 5× schnell oben links. Hier statt am Inhalt, weil WebView und Lite-Panel Berührungen selbst verbrauchen. */
+    private fun checkCornerTap(ev: MotionEvent) {
+        if (ev.actionMasked != MotionEvent.ACTION_DOWN) return
+        if (ev.rawX < dp(80) && ev.rawY < dp(80)) {
+            // Zeitpunkt des Ereignisses statt Verarbeitungszeit: auf langsamen Geräten kommen Berührungen gebündelt an
+            val now = ev.eventTime
+            cornerTaps = if (now - lastCornerTap < 700) cornerTaps + 1 else 1
             lastCornerTap = now
             if (cornerTaps >= 5) { cornerTaps = 0; askPin() }
         }
@@ -166,6 +166,7 @@ class KioskActivity : Activity(), KioskBus.Listener {
             if (ev.action == MotionEvent.ACTION_DOWN) KioskBus.requestScreen?.invoke(true) ?: KioskBus.setScreen(true)
             return true
         }
+        checkCornerTap(ev)
         return super.dispatchTouchEvent(ev)
     }
 

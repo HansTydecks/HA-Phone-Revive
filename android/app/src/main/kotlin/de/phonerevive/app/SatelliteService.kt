@@ -41,13 +41,15 @@ class SatelliteService : Service() {
         multicastLock = wm.createMulticastLock("phonerevive:mdns").apply { setReferenceCounted(false); acquire() }
 
         val cfg = Config(this)
-        val sat = Satellite(this, cfg)
+        // Anwendungs-Kontext: Empfänger und TTS-Bindung überleben so das Ende des Dienstes, bis stop() sie abmeldet
+        val sat = Satellite(applicationContext, cfg)
         satellite = sat
-        current = sat
         running = true
         Thread({
             try {
                 sat.start()
+                // Erst jetzt sichtbar machen: Oberfläche und Admin greifen auf bridge/haStates zu
+                if (satellite === sat) current = sat
                 handler.post { updateNotification(sat.statusLine()) }
             } catch (e: Exception) {
                 Log.e("Service", "Start fehlgeschlagen: $e")
@@ -112,6 +114,7 @@ class SatelliteService : Service() {
         private const val NOTIFICATION_ID = 1
         @Volatile var running = false
             private set
+        /** Der laufende, fertig gestartete Satellit (null während des Starts). */
         @Volatile var current: Satellite? = null
             private set
 

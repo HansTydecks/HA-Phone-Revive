@@ -1,0 +1,13 @@
+update_all:
+  fields:
+    force:
+      default: false
+      selector:
+        boolean: {}
+restart_all:
+set_compute_allowed:
+  fields:
+    allowed:
+      required: true
+      selector:
+        boolean: {}
