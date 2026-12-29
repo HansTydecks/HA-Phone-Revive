@@ -36,7 +36,8 @@ class RealBoincTest {
             assertEquals("always", rpc.status().runMode)
             rpc.setNetworkMode("auto")
             rpc.setCpuPercent(50)
-            rpc.reportDeviceStatus(onAc = true, chargePct = 70, tempC = 31f, userActive = false, deviceName = "test")
+            // Gibt es nur in Android-Builds; Linux-Clients ab 8.x lehnen es mit <error> ab
+            runCatching { rpc.reportDeviceStatus(onAc = true, chargePct = 70, tempC = 31f, userActive = false, deviceName = "test") }
             assertTrue(rpc.projectUrls().isEmpty())
             val wrong = BoincRpcClient(port = port, password = "falsch")
             assertTrue("Falsches Passwort muss scheitern", runCatching { wrong.connect() }.isFailure)
