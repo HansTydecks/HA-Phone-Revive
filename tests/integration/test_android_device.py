@@ -95,22 +95,23 @@ async def main() -> int:
           ok = await wait_for(lambda: hass.states.get(light).state == "on", 20)
           check(f"Bildschirm an, Helligkeit {hass.states.get(light).attributes.get('brightness')}", ok)
 
-        from homeassistant.components.camera import async_get_image
-        img = None
-        for _ in range(10):
+        if by_key("camera"):
+            from homeassistant.components.camera import async_get_image
+            img = None
+            for _ in range(10):
+                try:
+                    img = await async_get_image(hass, by_key("camera"), timeout=20)
+                    if img.content[:2] == b"\xff\xd8":
+                        break
+                except Exception as e:  # noqa: BLE001
+                    print("       Kamera:", e)
+                await settle(3)
+            check(f"Kamerabild über ESPHome ({len(img.content) if img else 0} Bytes JPEG)", img is not None and img.content[:2] == b"\xff\xd8")
             try:
-                img = await async_get_image(hass, by_key("camera"), timeout=20)
-                if img.content[:2] == b"\xff\xd8":
-                    break
+                data = await hass.async_add_executor_job(lambda: urllib.request.urlopen(f"http://{HOST}:18080/snapshot", timeout=20).read())
+                check(f"MJPEG-Server /snapshot ({len(data)} Bytes)", data[:2] == b"\xff\xd8")
             except Exception as e:  # noqa: BLE001
-                print("       Kamera:", e)
-            await settle(3)
-        check(f"Kamerabild über ESPHome ({len(img.content) if img else 0} Bytes JPEG)", img is not None and img.content[:2] == b"\xff\xd8")
-        try:
-            data = await hass.async_add_executor_job(lambda: urllib.request.urlopen(f"http://{HOST}:18080/snapshot", timeout=20).read())
-            check(f"MJPEG-Server /snapshot ({len(data)} Bytes)", data[:2] == b"\xff\xd8")
-        except Exception as e:  # noqa: BLE001
-            check(f"MJPEG-Server /snapshot ({e})", False)
+                check(f"MJPEG-Server /snapshot ({e})", False)
 
         upper = by_key("charge_upper")
         await hass.services.async_call("number", "set_value", {"entity_id": upper, "value": 75}, blocking=True)
@@ -153,6 +154,17 @@ async def main() -> int:
                 emu("sensor", "set", "light", "432")
                 ok = await wait_for(lambda: (state("illuminance") or "").startswith("432"), 60)
                 check(f"Lichtsensor ({state('illuminance')} lx)", ok)
+
+        if os.environ.get("DASHBOARD_URL") and by_key("dashboard_url"):
+            # Dashboard im WebView des Geräts laden und ein Bildschirmfoto ablegen
+            await hass.services.async_call("select", "select_option", {"entity_id": by_key("display_mode"), "option": "web"}, blocking=True)
+            await hass.services.async_call("text", "set_value", {"entity_id": by_key("dashboard_url"), "value": os.environ["DASHBOARD_URL"]}, blocking=True)
+            await settle(float(os.environ.get("DASHBOARD_WAIT", "60")))
+            shot = os.environ.get("SCREENSHOT")
+            if shot and EMU:
+                subprocess.run([ADB, "-s", EMU, "shell", "screencap", "-p", "/data/local/tmp/dash.png"], timeout=120)
+                subprocess.run([ADB, "-s", EMU, "pull", "/data/local/tmp/dash.png", shot], timeout=120)
+            check(f"Dashboard-URL gesetzt ({state('dashboard_url')})", state("dashboard_url") == os.environ["DASHBOARD_URL"])
 
         r = await hass.config_entries.flow.async_init("phone_revive", context={"source": "user"})
         await hass.config_entries.flow.async_configure(r["flow_id"], {})

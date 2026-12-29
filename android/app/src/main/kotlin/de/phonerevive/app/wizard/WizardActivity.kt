@@ -92,7 +92,11 @@ class WizardActivity : Activity() {
         b.addView(ui.heading("Netzwerk"))
         val ssid = NetUtil.wifiSsid(this)
         b.addView(ui.text("IP-Adresse: ${NetUtil.ipAddress(this)}" + if (ssid.isNotEmpty() && ssid != "<unknown ssid>") "  ·  WLAN: $ssid" else ""))
-        if (NetUtil.ipAddress(this) == "0.0.0.0") b.addView(ui.text("Kein Netzwerk! Bitte zuerst mit dem WLAN verbinden.", color = 0xFFC62828.toInt()))
+        if (NetUtil.ipAddress(this) == "0.0.0.0") {
+            b.addView(ui.text("Kein Netzwerk! Bitte zuerst mit dem WLAN verbinden.", color = 0xFFC62828.toInt()))
+            // Seite neu aufbauen, sobald das Netz da ist (WLAN kommt nach dem Booten oft erst später)
+            b.postDelayed({ if (step == 0 && !isFinishing) show() }, 5_000)
+        }
     }
 
     private fun stepProfile(b: LinearLayout) {

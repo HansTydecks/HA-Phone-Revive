@@ -8,6 +8,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.util.Log
+import android.os.SystemClock
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -44,6 +46,8 @@ class KioskActivity : Activity(), KioskBus.Listener {
     private lateinit var root: FrameLayout
     private var content: View? = null
     private var webView: WebView? = null
+    /** Zeitpunkte, an denen der WebView-Renderer abgestürzt ist (z. B. Speichermangel auf alten Geräten). */
+    private var rendererCrashes = listOf<Long>()
     private var imageView: ImageView? = null
     private var litePanel: LitePanel? = null
     private lateinit var dimOverlay: View
@@ -98,6 +102,8 @@ class KioskActivity : Activity(), KioskBus.Listener {
         // Alte WebView kann das HA-Frontend nicht darstellen: automatisch Lite-Panel
         if (mode == "web" && DeviceProbe.webViewMajor(this) in 1..89 && cfg.store.getBool("display.auto_lite", true)) mode = "lite"
         if (!cfg.has(de.phonerevive.core.profile.Capability.DASHBOARD)) mode = "blank"
+        // Stürzt der Renderer immer wieder ab, lieber das Lite-Panel als eine Absturzschleife
+        if (mode == "web" && rendererCrashes.size >= 3) mode = "lite"
 
         val view: View = when (mode) {
             "web" -> WebView(this).also { wv ->
@@ -111,6 +117,21 @@ class KioskActivity : Activity(), KioskBus.Listener {
                 wv.webViewClient = object : WebViewClient() {
                     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                         if (Build.VERSION.SDK_INT >= 21 && request.isForMainFrame) handler.postDelayed({ view.reload() }, 15_000)
+                    }
+
+                    // Ab Android 8: ohne diese Behandlung reißt ein abgestürzter Renderer die ganze App mit
+                    override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                        Log.w("Kiosk", "WebView-Renderer beendet, baue Ansicht neu auf")
+                        val now = SystemClock.elapsedRealtime()
+                        rendererCrashes = rendererCrashes.filter { now - it < 600_000 } + now
+                        if (webView === view) {
+                            content?.let { root.removeView(it) }
+                            content = null
+                            webView = null
+                        }
+                        view.destroy()
+                        handler.postDelayed({ if (!isFinishing) buildContent() }, 3_000)
+                        return true
                     }
                 }
                 val url = cfg.dashboardUrl
