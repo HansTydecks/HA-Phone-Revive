@@ -1,0 +1,16 @@
+# Gradle / Android
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+*.keystore
+!debug.keystore
+# BOINC-Binärdateien werden per tools/fetch-boinc.sh geholt
+android/app/src/main/jniLibs/
+# Python
+__pycache__/
+.venv/

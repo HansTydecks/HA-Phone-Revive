@@ -1,0 +1,99 @@
+package de.phonerevive.core.profile
+
+/** Einzelne Fähigkeiten, die ein Gerät übernehmen kann. */
+enum class Capability(val id: String, val label: String, val description: String) {
+    DASHBOARD("dashboard", "Dashboard", "Zeigt ein HA-Dashboard (WebView) oder das Lite-Panel an"),
+    SCREEN_CONTROL("screen", "Bildschirmsteuerung", "Bildschirm an/aus und Helligkeit aus HA"),
+    CAMERA("camera", "Kamera", "Kamerabild für HA und MJPEG-Stream"),
+    MOTION("motion", "Bewegungsmelder", "Bewegungserkennung über die Kamera"),
+    SENSORS("sensors", "Sensoren", "Licht, Annäherung, Luftdruck, Erschütterung"),
+    MEDIA("media", "Lautsprecher", "Medien, Durchsagen und Sprachausgabe (TTS)"),
+    SOUND_LEVEL("sound_level", "Geräuschpegel", "Lautstärke im Raum als Sensor"),
+    ASSIST("assist", "Sprachassistent", "Assist-Satellit (nur ESPHome)"),
+    BLE_PROXY("ble_proxy", "Bluetooth-Proxy", "Leitet BLE-Geräte an HA weiter (nur ESPHome)"),
+    IR("ir", "Infrarot-Sender", "Fernbedienung über den IR-Sender (falls vorhanden)"),
+    COMPUTE("compute", "PV-Rechnen", "Rechnet bei PV-Überschuss für BOINC"),
+}
+
+/** Einsatzzweck. Setzt die Startwerte der Fähigkeiten; alles bleibt später änderbar. */
+enum class Profile(val id: String, val title: String, val description: String, val capabilities: Set<Capability>, val screenOffByDefault: Boolean = false) {
+    WALL_PANEL(
+        "wall_panel", "Wandpanel", "Dashboard an der Wand, Bildschirm geht bei Annäherung an",
+        setOf(Capability.DASHBOARD, Capability.SCREEN_CONTROL, Capability.SENSORS, Capability.MEDIA),
+    ),
+    WALL_PANEL_CAMERA(
+        "wall_panel_camera", "Wandpanel mit Kamera", "Wie Wandpanel, zusätzlich Kamera und Bewegungsmelder",
+        setOf(Capability.DASHBOARD, Capability.SCREEN_CONTROL, Capability.SENSORS, Capability.MEDIA, Capability.CAMERA, Capability.MOTION),
+    ),
+    SECURITY_CAMERA(
+        "security_camera", "Überwachungskamera", "Bildschirm aus, Kamera-Stream, Bewegung und Geräuschpegel",
+        setOf(Capability.CAMERA, Capability.MOTION, Capability.SOUND_LEVEL, Capability.SCREEN_CONTROL),
+        screenOffByDefault = true,
+    ),
+    INFO_DISPLAY(
+        "info_display", "Info-Display", "Eine feste Ansicht: Uhr, Kalender, Abfahrten, Bilderrahmen",
+        setOf(Capability.DASHBOARD, Capability.SCREEN_CONTROL, Capability.SENSORS),
+    ),
+    VOICE_SATELLITE(
+        "voice_satellite", "Sprach-Satellit", "Assist, Durchsagen und Musik",
+        setOf(Capability.ASSIST, Capability.MEDIA, Capability.SCREEN_CONTROL, Capability.DASHBOARD),
+    ),
+    SENSOR_BOX(
+        "sensor_box", "Sensor- und BLE-Box", "Bildschirm aus, Bluetooth-Proxy und Sensoren",
+        setOf(Capability.BLE_PROXY, Capability.SENSORS, Capability.SOUND_LEVEL, Capability.SCREEN_CONTROL),
+        screenOffByDefault = true,
+    ),
+    COMPUTE_NODE(
+        "compute_node", "Rechenknoten", "Nur PV-Rechnen und Akkuschutz",
+        setOf(Capability.COMPUTE, Capability.SCREEN_CONTROL),
+        screenOffByDefault = true,
+    );
+
+    companion object {
+        fun fromId(id: String?) = values().firstOrNull { it.id == id } ?: WALL_PANEL
+    }
+}
+
+/** Was das Gerät technisch kann. Wird beim Start ermittelt. */
+data class DeviceFeatures(
+    val sdkInt: Int,
+    val hasCamera: Boolean,
+    val hasFrontCamera: Boolean,
+    val hasMicrophone: Boolean,
+    val hasBluetoothLe: Boolean,
+    val hasIrEmitter: Boolean,
+    val hasLightSensor: Boolean,
+    val hasProximitySensor: Boolean,
+    val hasPressureSensor: Boolean,
+    val hasAccelerometer: Boolean,
+    val hasFlash: Boolean,
+    val hasRoot: Boolean,
+    val isDeviceOwner: Boolean,
+    val supportedAbis: List<String>,
+    /** Chromium-Hauptversion der WebView (0 = unbekannt). */
+    val webViewMajor: Int,
+) {
+    /** Das HA-Frontend braucht eine halbwegs aktuelle WebView (Chromium ~ 90+). */
+    val canRunHaFrontend: Boolean get() = webViewMajor >= 90
+
+    fun supports(c: Capability): Boolean = when (c) {
+        Capability.CAMERA, Capability.MOTION -> hasCamera
+        Capability.ASSIST, Capability.SOUND_LEVEL -> hasMicrophone
+        Capability.BLE_PROXY -> hasBluetoothLe
+        Capability.IR -> hasIrEmitter
+        Capability.SENSORS -> hasLightSensor || hasProximitySensor || hasPressureSensor || hasAccelerometer
+        Capability.COMPUTE -> sdkInt >= 21 && supportedAbis.any { it in BOINC_ABIS }
+        else -> true
+    }
+
+    companion object {
+        val BOINC_ABIS = setOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+    }
+}
+
+/** Startwerte aus Profil und Geräteausstattung. */
+fun defaultCapabilities(profile: Profile, features: DeviceFeatures): Set<Capability> {
+    val caps = profile.capabilities.filter { features.supports(it) }.toMutableSet()
+    if (features.hasIrEmitter && Capability.DASHBOARD in caps) caps += Capability.IR
+    return caps
+}
