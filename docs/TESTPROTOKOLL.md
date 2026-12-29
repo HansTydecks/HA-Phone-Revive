@@ -27,6 +27,9 @@ ESPHome-Integration. Skript: `tests/integration/test_android_device.py`.
 | BOINC-Client startet, Rechenmodus aus HA | ✓ | – | – |
 | Admin-Geste und PIN (falsche PIN abgewiesen) | ✓ | – | – |
 | Neustart aus HA, App startet nach dem Booten selbst | – | ✓ | – |
+| Sprachassistent mit echter Assist-Pipeline (Mikrofon → Erkennung → Absicht schaltet Entity → Antwort) | – | ✓ | – |
+| Durchsage aus HA (`assist_satellite.announce`), Gerät meldet „fertig“ | – | ✓ | – |
+| Bluetooth-Proxy: Gerät als Scanner in HA angemeldet | – | – | ✓ (Funk im Emulator nicht verfügbar, Status „Bluetooth aus“) |
 | Lite-Panel / WebView | Lite-Panel ✓ | Lite-Panel ✓ | WebView, Renderer-Absturz abgefangen |
 
 „–“ heißt: auf dieser Version nicht geprüft oder nicht möglich.
@@ -44,6 +47,22 @@ ESPHome-Integration. Skript: `tests/integration/test_android_device.py`.
    neu aufgebaut; nach drei Abstürzen in 10 Minuten zeigt der Kiosk das Lite-Panel.
 8. Der Assistent zeigte „Kein Netzwerk“, wenn das WLAN nach dem Booten erst später kam.
 9. Das Stream-Token für die Kamera ließ sich nirgends setzen; jetzt Entity „Stream-Token“.
+10. Absturz nach einer Durchsage: Das Ende der Wiedergabe meldete die App vom Hauptthread aus an
+    HA, Android verbietet dort Netzwerkzugriffe. ESPHome und MQTT senden jetzt immer aus einem
+    eigenen Thread. Nebeneffekt: HA bekommt „Durchsage fertig“ sofort statt nach seinem Timeout.
+11. Ohne Bluetooth oder Standort scannte die App stumm ins Leere; jetzt zeigt „Bluetooth-Status“
+    den Grund.
+
+## Ohne Android-Gerät mit dem Demo-Satelliten (auch in der CI)
+
+Der Demo-Satellit nutzt denselben Core wie die App:
+
+- `test_voice.py`: echte Assist-Pipeline in HA (Test-Spracherkennung, HA-Absichten, Demo-
+  Sprachausgabe). Audio kommt an, „Schalte Testlicht ein“ schaltet die Entity, Antwort
+  „Testlicht eingeschaltet“ und die Audio-URL kommen zurück, Ereignisfolge
+  Start → STT → Absicht → TTS → Ende; Durchsagen kommen an.
+- `test_ble.py`: HA meldet den Satelliten als Bluetooth-Scanner an und sieht einen simulierten
+  Sensor mit Name, Adresse und Herstellerdaten.
 
 ## Hinweise aus dem Test
 
@@ -53,6 +72,14 @@ ESPHome-Integration. Skript: `tests/integration/test_android_device.py`.
 
 ## Nicht im Emulator prüfbar
 
-Root-Ladeschalter, IR-Sender, Bluetooth-Proxy mit echten BLE-Geräten, Wärmeverhalten und
-Akkualterung im Dauerlauf, Sprachassistent mit echter Assist-Pipeline, BOINC mit angemeldetem
-Projekt (braucht Internet und ein Konto). Diese Punkte brauchen echte Geräte.
+- **Root-Ladeschalter:** Emulatoren haben weder App-Root noch einen Ladeschalter im Kernel. Die
+  Suche und das Schalten sind per Unit-Test mit nachgebautem `/sys` geprüft.
+- **IR-Sender:** keine IR-Hardware im Emulator.
+- **BLE-Funk:** Der Bluetooth-Stack des Emulators startet ohne Hardware-Beschleunigung nicht. Der
+  Weg zu HA ist mit dem Demo-Satelliten geprüft, der Android-Scanner nur gebaut.
+- **Wärme und Akku im 48-Stunden-Dauerlauf:** braucht echte Akkus.
+- **BOINC mit angemeldetem Projekt:** braucht Internet und ein Konto beim Projekt. Gestartet,
+  gesteuert und über GUI-RPC abgefragt wurde der Client.
+
+Für diese Punkte: `test_android_device.py`, `test_voice.py --device` und `test_ble.py --device`
+laufen auch gegen ein echtes Gerät im WLAN.

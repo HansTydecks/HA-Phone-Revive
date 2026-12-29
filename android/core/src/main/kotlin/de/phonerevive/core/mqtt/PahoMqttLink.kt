@@ -67,8 +67,17 @@ class PahoMqttLink(
         }, "mqtt-connect").apply { isDaemon = true }.start()
     }
 
+    /** Senden im eigenen Thread: publish() wartet auf Paho und darf den Android-Hauptthread nicht blockieren. */
+    private val sender = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "mqtt-send").apply { isDaemon = true } }
+
     override fun publish(topic: String, payload: ByteArray, retain: Boolean) {
-        try { client.publish(topic, payload, 0, retain) } catch (e: Exception) { Log.d("Mqtt", "Senden fehlgeschlagen: ${e.message}") }
+        try {
+            sender.execute {
+                try { client.publish(topic, payload, 0, retain) } catch (e: Exception) { Log.d("Mqtt", "Senden fehlgeschlagen: ${e.message}") }
+            }
+        } catch (e: java.util.concurrent.RejectedExecutionException) {
+            // getrennt
+        }
     }
 
     override fun subscribe(topic: String, handler: (String, ByteArray) -> Unit) {
@@ -78,6 +87,8 @@ class PahoMqttLink(
 
     override fun disconnect() {
         stopped = true
+        sender.shutdown()
+        runCatching { sender.awaitTermination(2, java.util.concurrent.TimeUnit.SECONDS) }
         runCatching { client.disconnect(2000) }
         runCatching { client.close() }
         dispatcher.shutdown()

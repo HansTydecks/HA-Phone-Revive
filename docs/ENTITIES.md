@@ -66,7 +66,7 @@ Die IDs in HA entstehen aus dem Gerätenamen und dem Anzeigenamen, z. B.
 | media_url, media_stop, volume | Wiedergabe |
 | sound_level, sound_peak, loud_noise, loud_threshold | Geräuschpegel |
 | assist_start, assist_continuous, assist_listening, assist_text, assist_response | Sprachassistent (nur ESPHome) |
-| ble_scanning, ble_seen | Bluetooth-Proxy (nur ESPHome) |
+| ble_scanning, ble_seen, ble_status | Bluetooth-Proxy (nur ESPHome); Status nennt z. B. „Bluetooth aus“ oder „Standort aus“ |
 | ir_send | IR senden („38000:9000,4500,…“ oder Pronto-Hex); bei ESPHome auch als Aktion `esphome.<gerät>_ir_senden` |
 
 ## PV-Rechnen

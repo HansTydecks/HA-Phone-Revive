@@ -37,9 +37,10 @@ Bewusst nicht umgesetzt (Entscheidung für v1):
   Erkennung auf dem Gerät bräuchte TensorFlow Lite (minSdk 21+, deutlich größere APK).
 - **Übersetzungen:** Die App ist deutschsprachig. Englische Texte gibt es in der HA-Integration.
 
-Nur am echten Gerät prüfbar und daher offen: Root-Ladeschalter auf konkreten Modellen, IR-Sender,
-Bluetooth-Proxy mit echten BLE-Geräten, Wärmeverhalten im 48-Stunden-Dauerlauf, Sprachassistent
-mit einer echten Assist-Pipeline, BOINC mit angemeldetem Projekt.
+Sprachassistent (echte Assist-Pipeline, auf Android 7) und Bluetooth-Proxy (gegen die
+HA-Bluetooth-Integration) sind inzwischen getestet. Nur mit echter Hardware prüfbar und daher
+offen: Root-Ladeschalter auf konkreten Modellen, IR-Sender, BLE-Funk, Wärmeverhalten im
+48-Stunden-Dauerlauf, BOINC mit angemeldetem Projekt (siehe TESTPROTOKOLL.md).
 
 ## Context
 

@@ -66,3 +66,7 @@ jobs:
         run: |
           chmod +x demo/bin/demo
           python tests/integration/test_homeassistant.py demo/bin/demo
+      - name: Sprachassistent mit echter Assist-Pipeline
+        run: python tests/integration/test_voice.py demo/bin/demo
+      - name: Bluetooth-Proxy gegen die HA-Bluetooth-Integration
+        run: python tests/integration/test_ble.py demo/bin/demo

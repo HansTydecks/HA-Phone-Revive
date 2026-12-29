@@ -34,6 +34,8 @@ python tests/integration/test_mqtt.py              # Discovery und Befehle über
 pip install -r tests/integration/requirements-ha.txt
 python tests/integration/test_blueprints.py        # Blueprints in einem echten HA-Kern
 python tests/integration/test_homeassistant.py     # HA-ESPHome-Integration gegen den Demo-Satelliten
+python tests/integration/test_voice.py             # Sprachassistent mit echter Assist-Pipeline
+python tests/integration/test_ble.py               # Bluetooth-Proxy gegen die HA-Bluetooth-Integration
 ```
 
 Der Demo-Satellit (`android/demo/build/install/demo/bin/demo [--port 6053] [--psk BASE64] [--mqtt tcp://host:1883]`)
@@ -67,5 +69,6 @@ ohne KVM: `ANDROID_I_WANT_MY_TCG=yes emulator -avd … -accel off -no-window`. E
 
 ## Grenzen der Tests
 
-Root-Ladeschalter, IR, BLE mit echten Geräten, Wärme im Dauerlauf, Assist mit echter Pipeline und
-BOINC mit angemeldetem Projekt lassen sich nur auf echten Geräten prüfen.
+Root-Ladeschalter, IR, BLE-Funk, Wärme im Dauerlauf und BOINC mit angemeldetem Projekt lassen
+sich nur auf echten Geräten prüfen. `test_voice.py --device` und `test_ble.py --device` laufen
+auch gegen ein echtes Gerät.

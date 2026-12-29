@@ -295,13 +295,26 @@ class EspHomeApiServer(
         @Volatile var logLevel = 0
         private var codec: FrameCodec? = null
         private val remote = socket.inetAddress?.hostAddress ?: "?"
+        /**
+         * Eigener Sende-Thread: send() wird auch vom Android-Hauptthread aufgerufen (z. B. wenn eine
+         * Durchsage endet), und Netzwerk-Zugriffe sind dort verboten. Hält außerdem die Reihenfolge.
+         */
+        private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread(r, "esphome-send-$remote").apply { isDaemon = true }
+        }
 
         fun send(type: Int, data: ByteArray) {
             val c = codec ?: return
             try {
-                c.write(type, data)
-            } catch (e: IOException) {
-                close()
+                writer.execute {
+                    try {
+                        c.write(type, data)
+                    } catch (e: IOException) {
+                        close()
+                    }
+                }
+            } catch (e: java.util.concurrent.RejectedExecutionException) {
+                // Verbindung ist schon geschlossen
             }
         }
 
@@ -311,6 +324,7 @@ class EspHomeApiServer(
 
         fun close() {
             if (connections.remove(this)) {
+                writer.shutdown()
                 runCatching { socket.close() }
                 if (bleSubscribed) { bleSubscribed = false; updateBleScanner() }
                 if (voiceSubscribed) { voiceSubscribed = false; voiceHandler?.onStopListening() }
@@ -363,7 +377,11 @@ class EspHomeApiServer(
                         .string(3, "PhoneRevive ${identity.appVersion}", true).string(4, identity.name, true).toByteArray())
                 }
                 Msg.AUTH_REQUEST -> send(Msg.AUTH_RESPONSE, ByteArray(0))
-                Msg.DISCONNECT_REQUEST -> { send(Msg.DISCONNECT_RESPONSE, ByteArray(0)); close() }
+                Msg.DISCONNECT_REQUEST -> {
+                    send(Msg.DISCONNECT_RESPONSE, ByteArray(0))
+                    // erst schließen, wenn die Antwort raus ist
+                    runCatching { writer.execute { close() } }.onFailure { close() }
+                }
                 Msg.DISCONNECT_RESPONSE -> close()
                 Msg.PING_REQUEST -> send(Msg.PING_RESPONSE, ByteArray(0))
                 Msg.PING_RESPONSE -> {}

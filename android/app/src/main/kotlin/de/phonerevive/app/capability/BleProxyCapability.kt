@@ -49,6 +49,7 @@ class BleProxyCapability(sat: SatelliteContext, private val server: EspHomeApiSe
         server.bleScanner = scannerControl
         registry.register(EntitySpec("ble_scanning", "BLE-Scan aktiv", EntityKind.BINARY_SENSOR, icon = "mdi:bluetooth-audio", category = EntityCategory.DIAGNOSTIC), false)
         registry.register(EntitySpec("ble_seen", "BLE-Pakete/min", EntityKind.SENSOR, icon = "mdi:bluetooth", category = EntityCategory.DIAGNOSTIC), 0f)
+        registry.register(EntitySpec("ble_status", "Bluetooth-Status", EntityKind.TEXT_SENSOR, icon = "mdi:bluetooth-settings", category = EntityCategory.DIAGNOSTIC), status())
     }
 
     override fun stop() {
@@ -135,7 +136,23 @@ class BleProxyCapability(sat: SatelliteContext, private val server: EspHomeApiSe
         if (queue.size < 2000) queue.add(BleAdvertisement(addr, rssi, 0, trimRecord(record)))
     }
 
+    /** Warum (nicht) gescannt wird; ohne Standort liefert Android ab 6 stillschweigend keine Ergebnisse. */
+    private fun status(): String {
+        val a = adapter ?: return "Kein Bluetooth"
+        if (!a.isEnabled) return "Bluetooth aus"
+        if (Build.VERSION.SDK_INT >= 23) {
+            val fine = ctx.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            val coarse = ctx.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (!fine && !coarse) return "Keine Standort-Berechtigung"
+            @Suppress("DEPRECATION")
+            val mode = runCatching { android.provider.Settings.Secure.getInt(ctx.contentResolver, android.provider.Settings.Secure.LOCATION_MODE) }.getOrDefault(1)
+            if (mode == 0) return "Standort aus (Android braucht ihn für BLE-Scans)"
+        }
+        return if (scanning) "Scannt" else "Wartet auf HA"
+    }
+
     override fun tick() {
+        registry.update("ble_status", status())
         registry.update("ble_seen", seen * 2f) // tick alle 30 s
         seen = 0
         // Android 7+ drosselt Scans, die länger als 30 min laufen: rechtzeitig neu starten
