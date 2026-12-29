@@ -36,7 +36,7 @@ async def main() -> int:
         f.write("homeassistant:\n  name: Test\n  latitude: 52.5\n  longitude: 13.4\n  elevation: 0\n"
                 "  unit_system: metric\n  time_zone: Europe/Berlin\nhttp:\n  server_port: 18123\n"
                 "input_boolean:\n  demo:\n    initial: false\n")
-    hass = await bootstrap.async_setup_hass(runner.RuntimeConfig(config_dir=cfg, safe_mode=False, skip_pip=False))
+    hass = await bootstrap.async_setup_hass(runner.RuntimeConfig(config_dir=cfg, safe_mode=False, skip_pip=True))
     await hass.async_start()
     await hass.async_block_till_done()
     fails = []
