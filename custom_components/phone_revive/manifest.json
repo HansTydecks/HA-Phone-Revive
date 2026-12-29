@@ -1,10 +1,13 @@
 {
   "domain": "phone_revive",
   "name": "Phone Revive",
+  "after_dependencies": [
+    "esphome",
+    "mqtt"
+  ],
   "codeowners": [],
   "config_flow": true,
   "dependencies": [],
-  "after_dependencies": ["esphome", "mqtt"],
   "documentation": "https://github.com/HansTydecks/HA-Phone-Revive/blob/main/docs/EINRICHTUNG.md#flotte",
   "integration_type": "service",
   "iot_class": "calculated",
