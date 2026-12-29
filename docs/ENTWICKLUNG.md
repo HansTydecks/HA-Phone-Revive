@@ -69,6 +69,16 @@ ohne KVM: `ANDROID_I_WANT_MY_TCG=yes emulator -avd … -accel off -no-window`. E
 
 ## Grenzen der Tests
 
-Root-Ladeschalter, IR, BLE-Funk, Wärme im Dauerlauf und BOINC mit angemeldetem Projekt lassen
-sich nur auf echten Geräten prüfen. `test_voice.py --device` und `test_ble.py --device` laufen
-auch gegen ein echtes Gerät.
+Im Emulator zusätzlich:
+
+```sh
+# Root-Laden mit Test-su und nachgebautem Ladeschalter (Emulator mit -writable-system starten)
+python tests/integration/test_root_charge.py emulator-5554 <ESPHome-Schlüssel>
+# Dauerlauf: Neuverbindungen, Akku auf und ab, Speicher/Threads/Handles als CSV
+python tests/integration/soak_android.py emulator-5554 <ESPHome-Schlüssel> 60 soak.csv --emu
+```
+
+Welcher Root-Schalter auf einem Modell wirkt, IR, BLE-Funk, Wärme im 48-Stunden-Dauerlauf und
+BOINC mit angemeldetem Projekt lassen sich nur auf echten Geräten prüfen. `test_voice.py
+--device`, `test_ble.py --device` und `soak_android.py` (ohne `--emu`) laufen auch gegen ein
+echtes Gerät.

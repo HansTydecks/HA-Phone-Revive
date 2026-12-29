@@ -70,10 +70,25 @@ Der Demo-Satellit nutzt denselben Core wie die App:
   bis man OK tippt (siehe EINRICHTUNG.md).
 - Als Device Owner lässt sich die App nicht per `am force-stop` beenden (gewollt).
 
+## Root-Laden im Emulator (`test_root_charge.py`, Android 7)
+
+Emulatoren haben weder App-Root noch einen Ladeschalter. Der Test baut beides nach: ein Test-`su`,
+das wie Magisk an einen Root-Daemon weiterreicht (Apps dürfen wegen `no_new_privs` keine
+setuid-Programme nutzen), und den Schalter `/sys/kernel/debug/google_charger/chg_suspend` auf
+einem tmpfs. Das Skript spielt den Kernel und zieht bei „1“ das Netzteil des Emulators.
+
+| Prüfung | Ergebnis |
+|---|---|
+| App erkennt Root (Button „Root-Ladeschalter suchen“) | ✓ |
+| Suche schaltet den Schalter, sieht „lädt nicht mehr“, gibt ihn wieder frei | ✓ |
+| Lademethode „Root: …/chg_suspend“ | ✓ |
+| 85 %: App schreibt „1“ (Laden aus), Ladewunsch aus | ✓ |
+| 15 %: App schreibt „0“ (Laden an), Ladewunsch an | ✓ |
+
 ## Nicht im Emulator prüfbar
 
-- **Root-Ladeschalter:** Emulatoren haben weder App-Root noch einen Ladeschalter im Kernel. Die
-  Suche und das Schalten sind per Unit-Test mit nachgebautem `/sys` geprüft.
+- **Root-Ladeschalter auf echten Modellen:** welcher der 30 bekannten Schalter auf einem Gerät
+  wirkt, hängt vom Kernel ab. Der Weg App → `su` → Schalter → Akku-Regel ist oben geprüft.
 - **IR-Sender:** keine IR-Hardware im Emulator.
 - **BLE-Funk:** Der Bluetooth-Stack des Emulators startet ohne Hardware-Beschleunigung nicht. Der
   Weg zu HA ist mit dem Demo-Satelliten geprüft, der Android-Scanner nur gebaut.
@@ -81,5 +96,6 @@ Der Demo-Satellit nutzt denselben Core wie die App:
 - **BOINC mit angemeldetem Projekt:** braucht Internet und ein Konto beim Projekt. Gestartet,
   gesteuert und über GUI-RPC abgefragt wurde der Client.
 
-Für diese Punkte: `test_android_device.py`, `test_voice.py --device` und `test_ble.py --device`
-laufen auch gegen ein echtes Gerät im WLAN.
+Für diese Punkte: `test_android_device.py`, `test_voice.py --device`, `test_ble.py --device` und
+`soak_android.py` (Dauerlauf mit CSV von Akku, Temperatur, Speicher) laufen auch gegen ein
+echtes Gerät.
