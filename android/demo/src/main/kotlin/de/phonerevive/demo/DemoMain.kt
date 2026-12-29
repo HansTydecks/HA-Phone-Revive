@@ -58,18 +58,30 @@ fun main(args: Array<String>) {
         registry.update("say", "IR ${v["frequency"]} ${v["pattern"]}")
     })
 
+    // Rückkanal testen: Gerät ruft eine HA-Aktion auf und spiegelt einen HA-Zustand
+    val bridges = ArrayList<de.phonerevive.core.entity.HomeAssistantBridge>()
+    val bridge = de.phonerevive.core.entity.CompositeBridge(bridges)
+    registry.register(EntitySpec("ha_action_test", "HA-Aktion auslösen", EntityKind.BUTTON)) { c ->
+        if (c is de.phonerevive.core.entity.Command.Press) bridge.callAction("input_boolean.toggle", mapOf("entity_id" to "input_boolean.demo"))
+    }
+    registry.register(EntitySpec("ha_echo", "HA-Zustand", EntityKind.TEXT_SENSOR), "")
+
     val identity = DeviceIdentity("demo-satellit", "Demo Satellit", "02:00:00:00:00:01", "Demo", "PhoneRevive", "0.0-demo")
     val server = EspHomeApiServer(registry, identity, psk, port)
     // Kleines Test-JPEG (1x1 Pixel)
     server.cameraProvider = de.phonerevive.core.esphome.CameraProvider { Base64.getDecoder().decode(TINY_JPEG) }
+    bridges += server
     server.start()
     println("READY port=${server.boundPort}")
 
     if (mqtt != null) {
         val adapter = MqttAdapter(registry, PahoMqttLink(mqtt, "demo-satellit", null, null), "demo-satellit", "Demo Satellit", "Demo", "PhoneRevive", "0.0-demo")
+        bridges += adapter
         adapter.start()
         println("MQTT gestartet")
     }
+
+    bridge.subscribeState("input_boolean.demo") { registry.update("ha_echo", it) }
 
     var level = 55f
     while (true) {

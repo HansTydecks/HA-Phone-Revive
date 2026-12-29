@@ -1,0 +1,66 @@
+blueprint:
+  name: Phone Revive – Akku 20–80 % per Steckdose
+  description: >
+    Schaltet eine smarte Steckdose nach dem „Ladewunsch“ eines oder mehrerer
+    Phone-Revive-Geräte. Hängen mehrere Geräte an einer Steckdose, wird geladen,
+    solange mindestens eines laden will. Funktioniert mit ESPHome und MQTT.
+    Nicht nötig, wenn das Gerät gerootet ist oder die Steckdose direkt am Gerät
+    eingetragen ist (Entity „Steckdose (Entity-ID)“).
+  domain: automation
+  source_url: https://github.com/HansTydecks/HA-Phone-Revive/blob/main/ha/blueprints/automation/phone_revive/akku_20_80.yaml
+  input:
+    charge_requests:
+      name: Ladewunsch
+      description: Die Entities „Ladewunsch“ der Geräte an dieser Steckdose.
+      selector:
+        entity:
+          domain: binary_sensor
+          multiple: true
+    plug:
+      name: Steckdose
+      selector:
+        entity:
+          domain: [switch, light, input_boolean]
+    failsafe_on:
+      name: Bei Verbindungsverlust einschalten
+      description: >
+        Ist kein Gerät erreichbar (z. B. Akku leer, WLAN weg), Steckdose einschalten,
+        damit die Geräte nicht ausgehen.
+      default: true
+      selector:
+        boolean: {}
+
+mode: queued
+max: 5
+
+trigger:
+  - platform: state
+    entity_id: !input charge_requests
+  - platform: homeassistant
+    event: start
+  - platform: time_pattern
+    minutes: "/10"
+
+variables:
+  requests: !input charge_requests
+  failsafe: !input failsafe_on
+  wanted: "{{ requests | select('is_state', 'on') | list | count > 0 }}"
+  all_unavailable: "{{ requests | reject('is_state', ['unavailable', 'unknown']) | list | count == 0 }}"
+
+action:
+  - choose:
+      - conditions: "{{ all_unavailable and failsafe }}"
+        sequence:
+          - service: homeassistant.turn_on
+            target:
+              entity_id: !input plug
+      - conditions: "{{ wanted }}"
+        sequence:
+          - service: homeassistant.turn_on
+            target:
+              entity_id: !input plug
+    default:
+      - condition: "{{ not all_unavailable }}"
+      - service: homeassistant.turn_off
+        target:
+          entity_id: !input plug

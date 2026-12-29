@@ -1,0 +1,65 @@
+blueprint:
+  name: Phone Revive – Bildschirm bei Bewegung
+  description: >
+    Schaltet den Bildschirm eines Phone-Revive-Panels bei Bewegung ein und nach
+    einer Wartezeit ohne Bewegung wieder aus. Als Auslöser eignen sich die
+    Kamera-Bewegung oder „Annäherung“ des Geräts selbst oder jeder andere
+    Bewegungsmelder im Raum.
+  domain: automation
+  source_url: https://github.com/HansTydecks/HA-Phone-Revive/blob/main/ha/blueprints/automation/phone_revive/bewegung_bildschirm.yaml
+  input:
+    motion:
+      name: Bewegungsmelder
+      selector:
+        entity:
+          domain: binary_sensor
+          multiple: true
+    screen:
+      name: Bildschirm
+      description: Die Entity „Bildschirm“ (light) des Geräts.
+      selector:
+        entity:
+          domain: light
+    off_delay:
+      name: Ausschalten nach
+      default: 120
+      selector:
+        number: { min: 10, max: 3600, unit_of_measurement: s }
+    brightness:
+      name: Helligkeit
+      default: 80
+      selector:
+        number: { min: 1, max: 100, unit_of_measurement: "%" }
+    only_dark:
+      name: Nur volle Helligkeit tagsüber
+      description: Nachts (Sonne unter dem Horizont) nur 20 % Helligkeit.
+      default: true
+      selector:
+        boolean: {}
+
+mode: restart
+
+trigger:
+  - platform: state
+    entity_id: !input motion
+    to: "on"
+
+variables:
+  dim_at_night: !input only_dark
+  bright: !input brightness
+
+action:
+  - service: light.turn_on
+    target:
+      entity_id: !input screen
+    data:
+      brightness_pct: "{{ 20 if (dim_at_night and is_state('sun.sun', 'below_horizon')) else bright }}"
+  - wait_for_trigger:
+      - platform: state
+        entity_id: !input motion
+        to: "off"
+        for:
+          seconds: !input off_delay
+  - service: light.turn_off
+    target:
+      entity_id: !input screen

@@ -95,7 +95,10 @@ class CameraCapability(sat: SatelliteContext, private val withMotion: Boolean) :
         restart()
     }
 
+    @Volatile private var stopped = false
+
     override fun stop() {
+        stopped = true
         handler?.post { closeCamera() }
         thread?.quitSafely()
         runCatching { server?.close() }
@@ -265,15 +268,25 @@ class CameraCapability(sat: SatelliteContext, private val withMotion: Boolean) :
     private fun startHttpServer() {
         val port = sat.config.mjpegPort
         Thread({
-            try {
-                val ss = ServerSocket(port)
-                server = ss
-                while (!ss.isClosed) {
-                    val s = ss.accept()
-                    Thread({ serve(s) }, "mjpeg-client").apply { isDaemon = true }.start()
+            // Nach einem schnellen Neustart kann der Port noch kurz belegt sein: mehrfach versuchen
+            for (attempt in 0 until 30) {
+                if (stopped) return@Thread
+                try {
+                    val ss = ServerSocket()
+                    ss.reuseAddress = true
+                    ss.bind(java.net.InetSocketAddress(port))
+                    server = ss
+                    Log.i("Camera", "MJPEG-Stream auf Port $port")
+                    while (!ss.isClosed) {
+                        val s = ss.accept()
+                        Thread({ runCatching { serve(s) } }, "mjpeg-client").apply { isDaemon = true }.start()
+                    }
+                    return@Thread
+                } catch (e: IOException) {
+                    if (stopped) return@Thread
+                    Log.w("Camera", "MJPEG-Server: ${e.message}, neuer Versuch")
+                    Thread.sleep(2000)
                 }
-            } catch (e: IOException) {
-                Log.w("Camera", "MJPEG-Server beendet: ${e.message}")
             }
         }, "mjpeg-server").apply { isDaemon = true }.start()
     }

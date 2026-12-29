@@ -20,7 +20,6 @@ import de.phonerevive.app.capability.SatelliteContext
 import de.phonerevive.app.capability.SensorsCapability
 import de.phonerevive.app.capability.SoundLevelCapability
 import de.phonerevive.app.kiosk.KioskBus
-import de.phonerevive.app.platform.DeviceProbe
 import de.phonerevive.app.platform.NetUtil
 import de.phonerevive.core.entity.CompositeBridge
 import de.phonerevive.core.entity.EntityRegistry
@@ -107,7 +106,7 @@ class Satellite(private val ctx: Context, val config: Config) {
         if (Capability.ASSIST in caps) espHome?.let { add(AssistCapability(sat, it)) }
         if (Capability.BLE_PROXY in caps) espHome?.let { add(BleProxyCapability(sat, it)) }
         if (Capability.IR in caps) add(IrCapability(sat))
-        if (DeviceProbe.probe(ctx, checkRoot = false).hasFlash) add(FlashlightCapability(sat))
+        if (ctx.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_FLASH)) add(FlashlightCapability(sat))
 
         for (c in capabilities) {
             try { c.start() } catch (e: Exception) { Log.e("Satellite", "${c.javaClass.simpleName} konnte nicht starten: $e") }

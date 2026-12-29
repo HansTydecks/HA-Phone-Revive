@@ -1,0 +1,5 @@
+# Tests mit echtem Home-Assistant-Kern (test_homeassistant.py, test_blueprints.py), Python 3.13
+homeassistant==2026.2.3
+home-assistant-frontend==20260128.6
+numpy==2.3.2
+PyTurboJPEG==1.8.0

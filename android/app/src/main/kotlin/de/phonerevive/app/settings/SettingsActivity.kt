@@ -57,6 +57,17 @@ class SettingsActivity : Activity() {
                 .setPositiveButton("Ja") { _, _ -> cfg.espHomeKey = Config.newEspHomeKey(); SatelliteService.restart(this); show() }
                 .setNegativeButton("Nein", null).show()
         }, wide)
+        if (android.os.Build.VERSION.SDK_INT >= 21 && DeviceProbe.isDeviceOwner(this)) b.addView(ui.button("Device Owner aufgeben") {
+            AlertDialog.Builder(this).setMessage("Kiosk-Sperre, stille Updates und Neustart aus HA gehen danach nicht mehr. Fortfahren?")
+                .setPositiveButton("Ja") { _, _ ->
+                    if (android.os.Build.VERSION.SDK_INT >= 21) runCatching {
+                        stopLockTask()
+                        @Suppress("DEPRECATION")
+                        (getSystemService(DEVICE_POLICY_SERVICE) as android.app.admin.DevicePolicyManager).clearDeviceOwnerApp(packageName)
+                    }.onFailure { Toast.makeText(this, "Fehler: ${it.message}", Toast.LENGTH_LONG).show() }
+                    show()
+                }.setNegativeButton("Nein", null).show()
+        }, wide)
         b.addView(ui.button("Zurück zum Kiosk") { finish() }, wide)
         setContentView(ScrollView(this).apply { setBackgroundColor(0xFFFFFFFF.toInt()); addView(b) })
     }

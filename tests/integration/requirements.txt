@@ -1,0 +1,4 @@
+# Protokoll-Tests (test_esphome_api.py, test_mqtt.py)
+aioesphomeapi==46.35.1
+paho-mqtt==2.2.0
+amqtt==0.12.2

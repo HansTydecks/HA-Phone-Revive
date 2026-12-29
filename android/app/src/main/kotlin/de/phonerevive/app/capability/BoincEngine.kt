@@ -1,7 +1,6 @@
 package de.phonerevive.app.capability
 
 import android.content.Context
-import android.os.Build
 import de.phonerevive.app.Config
 import de.phonerevive.core.battery.BatterySnapshot
 import de.phonerevive.core.compute.BoincRpcClient
@@ -24,11 +23,10 @@ class BoincEngine(private val ctx: Context, private val config: Config) : Comput
     private var lastCpu = -1
 
     override val available: Boolean
-        get() = Build.VERSION.SDK_INT >= 21 && binary.exists()
+        get() = binary.exists()
 
     override val unavailableReason: String
         get() = when {
-            Build.VERSION.SDK_INT < 21 -> "BOINC braucht Android 5 oder neuer"
             !binary.exists() -> "BOINC-Client fehlt in dieser APK (Build mit tools/fetch-boinc.sh)"
             else -> ""
         }

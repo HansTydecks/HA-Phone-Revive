@@ -1,0 +1,67 @@
+blueprint:
+  name: Phone Revive – Aktionen über MQTT ausführen
+  description: >
+    Nur für Geräte, die per MQTT verbunden sind. Führt die Aktionen aus, die ein
+    Gerät anfordert (z. B. Steckdose zum Laden schalten, Lite-Panel-Kacheln).
+    Aus Sicherheitsgründen nur Aktionen aus der Erlaubt-Liste und nur für
+    Entities, die mit den angegebenen Präfixen beginnen.
+    Bei ESPHome braucht es das nicht: dort in den Integrations-Optionen
+    „Aktionen ausführen erlauben“ einschalten.
+  domain: automation
+  source_url: https://github.com/HansTydecks/HA-Phone-Revive/blob/main/ha/blueprints/automation/phone_revive/mqtt_aktionen.yaml
+  input:
+    allowed_actions:
+      name: Erlaubte Aktionen
+      default:
+        - switch.turn_on
+        - switch.turn_off
+        - homeassistant.turn_on
+        - homeassistant.turn_off
+        - homeassistant.toggle
+        - light.toggle
+        - script.turn_on
+        - scene.turn_on
+      selector:
+        text:
+          multiple: true
+    allowed_entities:
+      name: Erlaubte Entity-Präfixe
+      description: z. B. „switch.steckdose_“ oder „light.“. Leer = alle.
+      default: []
+      selector:
+        text:
+          multiple: true
+
+mode: queued
+max: 20
+
+trigger:
+  - platform: mqtt
+    topic: phonerevive/+/ha_action
+
+variables:
+  allowed: !input allowed_actions
+  prefixes: !input allowed_entities
+  req: "{{ trigger.payload_json if trigger.payload_json is defined else {} }}"
+  action_name: "{{ req.action | default('') }}"
+  data: "{{ req.data | default({}) }}"
+  entity: "{{ data.entity_id | default('') }}"
+  entities: "{{ [entity] if entity is string else entity | list }}"
+  entity_ok: >
+    {% set ns = namespace(ok=true) %}
+    {% if prefixes | count > 0 %}
+      {% for e in entities %}
+        {% set m = namespace(hit=false) %}
+        {% for p in prefixes %}{% if e is string and e.startswith(p) %}{% set m.hit = true %}{% endif %}{% endfor %}
+        {% if not m.hit %}{% set ns.ok = false %}{% endif %}
+      {% endfor %}
+    {% endif %}
+    {{ ns.ok }}
+
+condition:
+  - condition: template
+    value_template: "{{ action_name in allowed and entity_ok | bool }}"
+
+action:
+  - service: "{{ action_name }}"
+    data: "{{ data }}"

@@ -39,7 +39,7 @@ class App : Application() {
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             runCatching {
                 android.util.Log.e("PhoneRevive", "Absturz in ${t.name}", e)
-                Config(this).lastCrash = "${System.currentTimeMillis()}: ${e.javaClass.simpleName}: ${e.message}".take(250)
+                de.phonerevive.app.platform.AndroidStore(this).putStringNow("diag.last_crash", "${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.ROOT).format(java.util.Date())} ${t.name}: ${e.javaClass.simpleName}: ${e.message}".take(250))
                 val intent = Intent(this, BootReceiver::class.java).setAction(BootReceiver.ACTION_RESTART)
                 val flags = PendingIntent.FLAG_ONE_SHOT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
                 val pi = PendingIntent.getBroadcast(this, 7, intent, flags)

@@ -1,0 +1,26 @@
+HA Phone Revive
+Copyright 2026 the HA Phone Revive contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product bundles or uses the following third-party software:
+
+- BOINC client (Berkeley Open Infrastructure for Network Computing)
+  License: GNU Lesser General Public License v3.0 or later
+  Source: https://github.com/BOINC/boinc (Android client 8.2.9)
+  The unmodified client binaries are taken from the F-Droid build of the BOINC
+  Android app (edu.berkeley.boinc, version code 80209) by tools/fetch-boinc.sh and
+  shipped as lib/<abi>/libboinc.so. It runs as a separate process and is controlled
+  via its GUI RPC interface. Together with it the file ca-bundle.crt from the same
+  package is shipped.
+
+- Eclipse Paho MQTT Java client 1.2.5
+  License: Eclipse Public License 2.0 / Eclipse Distribution License 1.0
+  https://github.com/eclipse/paho.mqtt.java
+
+- Bouncy Castle (bcprov-jdk18on) 1.83
+  License: Bouncy Castle License (MIT style)
+  https://www.bouncycastle.org/
+
+- AndroidX Multidex 2.0.1
+  License: Apache License 2.0

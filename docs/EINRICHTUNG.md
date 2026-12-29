@@ -1,0 +1,148 @@
+# Einrichtung
+
+## 1. Gerät vorbereiten
+
+- Auf Werkseinstellungen zurücksetzen, **kein Google-Konto** anlegen (sonst klappt der Device Owner
+  nicht). WLAN verbinden.
+- APK installieren: Datei aufs Gerät kopieren und öffnen, oder per USB
+  `adb install phonerevive-x.y.z.apk`.
+- Bei Android 4.4: Die App bringt alles selbst mit, Updates kommen über TLS 1.2.
+
+## 2. Assistent
+
+Beim ersten Start führt der Assistent durch:
+
+1. **Gerätetest:** Kameras, Sensoren, Bluetooth LE, IR-Sender, Root, WebView-Version.
+2. **Profil:** Wandpanel, Kamera, Sprach-Satellit, … (später in HA änderbar).
+3. **Fähigkeiten:** Vorauswahl je Profil; nicht vorhandene sind ausgegraut.
+4. **Verbindung:** ESPHome (empfohlen), MQTT oder beides. Name, Bereich, Broker-Daten.
+5. **Anzeige und PIN:** Dashboard-URL bzw. Lite-Panel; Admin-PIN (mind. 4 Ziffern).
+6. **Akkuschutz:** Grenzen (Standard 20/80 %), Steckdose, „ohne Akku“.
+7. **PV-Rechnen:** Projekt, Konto-Schlüssel, Überschuss-Sensor.
+8. **Berechtigungen und Kiosk:** Kamera/Mikrofon/Standort, Akku-Optimierung aus, Device Owner.
+9. **Fertig:** Schlüssel für HA, Satellit startet.
+
+Admin-Zugang später: **5× schnell in die obere linke Ecke tippen**, dann PIN.
+
+## 3. In Home Assistant
+
+### ESPHome (empfohlen)
+
+1. **Einstellungen → Geräte & Dienste:** „Neu entdeckt: ESPHome“ → Hinzufügen → Schlüssel aus
+   dem Assistenten eingeben. Wird nichts entdeckt (z. B. andere VLANs): Integration
+   **ESPHome** hinzufügen, IP-Adresse des Geräts und Port 6053.
+2. In den **Optionen** der Integration (Zahnrad beim Gerät)
+   **„Erlauben, dass das Gerät Home-Assistant-Aktionen ausführt“** einschalten. Das braucht die App
+   für: Steckdose schalten, PV-Wert lesen, Lite-Panel-Kacheln.
+3. Sprach-Satellit: Beim Gerät erscheint ein Assist-Satellit. Pipeline wählen
+   (**Einstellungen → Sprachassistenten**). Für Wake-Word den Schalter
+   „Wake-Word in HA (Dauer-Streaming)“ einschalten und im Satelliten ein Wake-Word wählen
+   (braucht openWakeWord). Ohne Wake-Word: Mikrofon-Taste im Kiosk oder Taste „Assist starten“.
+4. Bluetooth-Proxy: wird automatisch genutzt, sobald die Fähigkeit aktiv ist und die
+   Standort-Berechtigung erteilt wurde.
+
+### MQTT
+
+1. Broker in HA (z. B. Mosquitto-Add-on) und MQTT-Integration einrichten.
+2. Das Gerät erscheint über Discovery unter **MQTT → Geräte**.
+3. Für Rückkanäle (Steckdose, PV-Wert, Lite-Panel):
+   - Blueprint **„Aktionen über MQTT ausführen“** anlegen. Erlaubt-Liste und Präfixe so eng
+     wie möglich halten.
+   - `mqtt_statestream` in `configuration.yaml`, nur für die gebrauchten Entities:
+
+     ```yaml
+     mqtt_statestream:
+       base_topic: homeassistant/statestream
+       include:
+         entities:
+           - sensor.netzeinspeisung
+           - light.flur
+     ```
+4. Sprach-Satellit und Bluetooth-Proxy gibt es nur über ESPHome.
+
+## 4. Dashboard
+
+- **WebView (ab Android ~7 mit aktueller WebView):** Entity „Dashboard-URL“ setzen, z. B.
+  `http://homeassistant.local:8123/dashboard-flur/0?kiosk` (das `?kiosk` braucht
+  [kiosk-mode](https://github.com/NemesisRE/kiosk-mode) aus HACS). Anmeldung einmal im Kiosk
+  über den Admin-Zugang erledigen; HA merkt sich das Gerät.
+- **Lite-Panel (Android 4.4 bis 6):** Entity „Lite-Panel Entities“ setzen, z. B.
+  `light.flur=Flurlicht, switch.kaffee, sensor.aussen_temperatur=Draußen`.
+  Tippen schaltet um. Zu alte WebViews (< Chromium 90) wechseln automatisch aufs Lite-Panel.
+- **Bild:** Entity „Bild-URL“, z. B. eine von HA gerenderte Ansicht oder ein Bilderrahmen.
+- Bildschirm an/aus und Helligkeit über die Licht-Entity „Bildschirm“, Timeout über
+  „Bildschirm-Timeout“, Bewegung/Annäherung über den Blueprint oder die Schalter am Gerät.
+
+## 5. Kiosk sperren (Device Owner)
+
+Volle Kiosk-Sperre, stilles Update und Neustart aus HA gehen nur als Device Owner. Einmalig per USB
+(Entwickleroptionen → USB-Debugging):
+
+```bash
+adb shell dpm set-device-owner de.phonerevive.app/.AdminReceiver
+```
+
+Klappt es nicht („already several accounts“), alle Konten unter Einstellungen → Konten entfernen.
+Rückgängig: im Admin-Bereich der App „Device Owner aufgeben“; danach lässt sich die App normal
+deinstallieren.
+
+Ohne Device Owner: Im Assistenten den Geräteadministrator aktivieren (Bildschirm aus per Sperre)
+und Phone Revive als Startbildschirm wählen.
+
+## 6. Akkuschutz
+
+| Weg | Voraussetzung | Wie |
+|---|---|---|
+| Root | Magisk o. ä. | App sucht beim Start den Ladeschalter im Kernel (`/sys/class/power_supply/…`). Taste „Root-Ladeschalter suchen“ in HA wiederholt die Suche. Funktioniert auch ohne HA. |
+| Steckdose direkt | ESPHome + „Aktionen ausführen erlauben“ | Entity „Steckdose (Entity-ID)“ setzen, z. B. `switch.steckdose_flur`. |
+| Steckdose per Blueprint | ESPHome oder MQTT | Blueprint „Akku 20–80 %“; geht auch für mehrere Geräte an einer Steckdose. |
+
+- **Lademodus:** „Bereich“ (20–80 %), „Solar“ (bei PV-Überschuss bis zur Obergrenze, sonst nur bis
+  zur Untergrenze), „Netzbetrieb“ (Gerät ohne Akku).
+- **Sicherheit:** Ab 45 °C wird das Laden gestoppt, ab 42 °C kommt eine Warnung in „Akku-Warnung“.
+  Ebenso, wenn der Akku über 90 % steigt, obwohl die Steckdose aus sein sollte.
+- Aufgeblähte Akkus sind Brandgefahr. Gerät nicht in geschlossene Rahmen bauen, Akku ersetzen
+  oder entfernen und „Netzbetrieb“ nutzen.
+
+## 7. Rechnen mit Sonnenstrom (BOINC)
+
+1. Konto beim Projekt anlegen (z. B. [Einstein@Home](https://einsteinathome.org/)) und dort den
+   **Konto-Schlüssel** (account key) aus dem Profil kopieren.
+2. In HA beim Gerät: „BOINC-Projekt“ wählen, „BOINC Konto-Schlüssel“ einfügen.
+3. Überschuss angeben, eine der beiden Varianten:
+   - **Am Gerät:** „Überschuss-Sensor (Entity-ID)“ setzen, z. B. `sensor.netzeinspeisung`
+     (Watt, positiv = Überschuss; sonst „Sensor zeigt Netzbezug“ einschalten). Schwellen und
+     Verzögerungen sind Entities (Standard: Start ab 300 W für 10 min, Stopp unter 100 W für 5 min).
+   - **In HA:** Blueprint „PV-Rechnen“, schaltet „Rechnen erlaubt“ mehrerer Geräte nach Priorität.
+4. „Rechenmodus“: „Bei PV-Überschuss“, „Immer“ oder „Aus“.
+
+Das Gerät rechnet nur, wenn alles passt: unter 40 °C (einstellbar), Netzteil dran oder Akku über
+50 %, niemand bedient das Gerät. Bei laufender Kamera und kurz vor der Temperaturgrenze nutzt es
+höchstens 50 % der CPU. Den Grund für Pausen zeigt „Rechenstatus“.
+
+Ein Gerät braucht beim Rechnen etwa 2–6 W. Das ist wenig Energie, aber ein echter Beitrag zur
+Forschung.
+
+## 8. Kamera
+
+- Einzelbild: Kamera-Entity in HA (ESPHome), bei MQTT alle 10 s ein Bild.
+- Stream: `http://<ip>:8080/stream.mjpeg`, Einzelbild `http://<ip>:8080/snapshot`
+  (z. B. für go2rtc oder Frigate).
+- Bewegung wird auf dem Gerät erkannt („Bewegung“, Empfindlichkeit einstellbar).
+
+## 9. Updates
+
+Die App prüft alle 6 Stunden die GitHub-Releases („Update verfügbar“). „Update installieren“
+lädt die APK; als Device Owner wird still installiert, sonst erscheint der Android-Dialog.
+Eigene Quelle: Entity „Update-Quelle“ auf eine URL mit gleichem JSON-Format wie die GitHub-API.
+
+## 10. Fehlersuche
+
+| Problem | Lösung |
+|---|---|
+| HA findet das Gerät nicht | Gleiches Netz/VLAN? mDNS über Router erlaubt? Sonst IP manuell eintragen. |
+| Gerät geht nach einer Weile offline | Akku-Optimierung aus; bei Xiaomi/Huawei/Samsung Autostart erlauben (siehe dontkillmyapp.com). |
+| Steckdose schaltet nicht | „Aktionen ausführen erlauben“ in der ESPHome-Integration; Entity-ID prüfen; „Ladesteuerung“ zeigt den Grund. |
+| Dashboard bleibt weiß | WebView zu alt → Anzeige „Lite-Panel“. |
+| BOINC rechnet nicht | „Rechenstatus“ lesen; Konto-Schlüssel gesetzt? Projekt erreichbar? |
+| App abgestürzt | Startet nach 3 s neu, Watchdog alle 5 min. Grund in „Letzter Absturz“. |

@@ -1,5 +1,33 @@
 # Plan: HA Phone Revive – alte Android-Geräte als Home-Assistant-Satelliten
 
+## Stand der Umsetzung (Dezember 2026)
+
+Umgesetzt und getestet:
+
+- **Core (JVM):** ESPHome-API-Server (Klartext und Noise), MQTT-Discovery, Akku-Regelung mit
+  Hysterese und Temperaturschutz, Root-Ladeschalter-Suche, PV-Überschuss-Erkennung, Rechen-Wächter,
+  BOINC-GUI-RPC. Unit-Tests, dazu Tests gegen aioesphomeapi, einen MQTT-Broker, einen echten
+  BOINC-Client und den Home-Assistant-Kern (ESPHome-Integration mit Verschlüsselung, Befehle,
+  Kamera, Geräte-Aktionen, Rückkanal Gerät → HA).
+- **App:** Dienst mit Watchdog und Neustart nach Absturz, alle Fähigkeiten aus Abschnitt 6
+  (Kamera mit MJPEG statt RTSP), Kiosk mit WebView, Lite-Panel und Bildmodus, Assistent,
+  Admin-Bereich, Updates über GitHub-Releases. Baut mit minSdk 19, Lint ohne Fehler.
+- **HA:** vier Blueprints, im echten HA-Kern getestet.
+- **CI und Release** über GitHub Actions.
+
+Abweichungen vom Plan:
+
+- `targetSdk 28` statt aktuell: Android 14+ installiert ab targetSdk 23. So bleiben der
+  BOINC-Client ausführbar und Kamera/Mikrofon im Hintergrunddienst ohne Zusatzregeln nutzbar.
+  Nachteil: Play Protect warnt bei der Installation.
+- Kamera über die Camera1-API auf allen Versionen (läuft von 4.4 bis heute), Stream als MJPEG.
+- Wake-Word erkennt HA (openWakeWord, Dauer-Streaming), nicht das Gerät.
+- BOINC läuft schon ab Android 4.4 (die offiziellen Binärdateien brauchen API 16).
+- Ava Pro wurde nicht als Code-Quelle genutzt; das Protokoll folgt `api.proto` von aioesphomeapi.
+
+Offen: Erprobung auf echten Geräten (Testmatrix aus Abschnitt 11), HACS-Integration für die
+Flotten-Übersicht, RTSP/H.264-Stream, Wake-Word auf dem Gerät, Übersetzungen.
+
 ## Context
 
 Alte Smartphones und Tablets haben noch Display, Kamera, Mikrofon, Lautsprecher, Sensoren, Bluetooth und eine CPU. Die vorhandenen Kiosk-Apps (Fully Kiosk, WallPanel, Companion App, Ava/Ava Pro) decken jeweils nur einen Teil ab, und keine kümmert sich um Akkuschutz oder PV-Überschuss.

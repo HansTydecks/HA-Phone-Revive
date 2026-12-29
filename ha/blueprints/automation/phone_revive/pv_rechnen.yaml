@@ -1,0 +1,106 @@
+blueprint:
+  name: Phone Revive – Rechnen bei PV-Überschuss
+  description: >
+    Wenn die Sonne ordentlich scheint, wird gerechnet: Bei Überschuss werden die
+    Schalter „Rechnen erlaubt“ der Geräte eingeschaltet, in der angegebenen
+    Reihenfolge (Priorität) und nur so viele, wie der Überschuss trägt.
+    Die Geräte prüfen zusätzlich selbst Temperatur, Akku und Bedienung.
+    Alternative ohne Blueprint: am Gerät die Entity „PV-Überschuss Entity“ setzen.
+  domain: automation
+  source_url: https://github.com/HansTydecks/HA-Phone-Revive/blob/main/ha/blueprints/automation/phone_revive/pv_rechnen.yaml
+  input:
+    surplus:
+      name: PV-Überschuss
+      description: Sensor in Watt, positiv = Überschuss (z. B. Netzeinspeisung).
+      selector:
+        entity:
+          domain: sensor
+    invert:
+      name: Vorzeichen umkehren
+      description: Einschalten, wenn der Sensor Einspeisung negativ meldet (Netzbezug positiv).
+      default: false
+      selector:
+        boolean: {}
+    devices:
+      name: Geräte („Rechnen erlaubt“)
+      description: In Prioritätsreihenfolge, das erste wird zuerst zugeschaltet.
+      selector:
+        entity:
+          domain: switch
+          multiple: true
+    watts_per_device:
+      name: Leistung pro Gerät
+      default: 5
+      selector:
+        number: { min: 1, max: 50, unit_of_measurement: W }
+    start_watts:
+      name: Startschwelle
+      default: 300
+      selector:
+        number: { min: 0, max: 10000, step: 10, unit_of_measurement: W }
+    stop_watts:
+      name: Stoppschwelle
+      default: 100
+      selector:
+        number: { min: -5000, max: 10000, step: 10, unit_of_measurement: W }
+    start_minutes:
+      name: Startverzögerung
+      default: 10
+      selector:
+        number: { min: 0, max: 60, unit_of_measurement: min }
+    stop_minutes:
+      name: Stoppverzögerung
+      default: 5
+      selector:
+        number: { min: 0, max: 60, unit_of_measurement: min }
+
+mode: queued
+max: 3
+
+trigger_variables:
+  surplus_entity: !input surplus
+  inv: !input invert
+  start_w: !input start_watts
+  stop_w: !input stop_watts
+
+trigger:
+  - platform: template
+    id: start
+    value_template: "{{ (states(surplus_entity) | float(0)) * (-1 if inv else 1) >= start_w }}"
+    for:
+      minutes: !input start_minutes
+  - platform: template
+    id: stop
+    value_template: "{{ (states(surplus_entity) | float(0)) * (-1 if inv else 1) < stop_w }}"
+    for:
+      minutes: !input stop_minutes
+  - platform: time_pattern
+    id: rebalance
+    minutes: "/5"
+
+variables:
+  devices: !input devices
+  per_device: !input watts_per_device
+  surplus: "{{ (states(surplus_entity) | float(0)) * (-1 if inv else 1) }}"
+  running: "{{ devices | select('is_state', 'on') | list | count }}"
+  # Leistung, die ohne rechnende Geräte übrig wäre; davon dürfen so viele Geräte laufen,
+  # dass der Überschuss über der Stoppschwelle bleibt
+  available: "{{ surplus + per_device * running }}"
+  fit: "{{ ((available - stop_w) / per_device) | int(0) }}"
+  count: "{{ [[fit, 1] | max, devices | count] | min }}"
+
+action:
+  - choose:
+      - conditions: "{{ trigger.id == 'stop' }}"
+        sequence:
+          - service: switch.turn_off
+            target:
+              entity_id: "{{ devices }}"
+      - conditions: "{{ trigger.id == 'start' or (trigger.id == 'rebalance' and running > 0 and surplus >= stop_w) }}"
+        sequence:
+          - repeat:
+              for_each: "{{ devices }}"
+              sequence:
+                - service: "switch.turn_{{ 'on' if repeat.index <= count else 'off' }}"
+                  target:
+                    entity_id: "{{ repeat.item }}"
