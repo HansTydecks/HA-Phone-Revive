@@ -1,0 +1,41 @@
+blueprint:
+  name: "Phone Revive: Sprachnachricht aufnehmen"
+  description: >
+    Werkzeug für Assist: nimmt am Gerät im genannten Raum eine Sprachnachricht auf.
+    Zusammen mit dem Blueprint „Sprachnachricht weiterleiten“ landet sie im Zielraum,
+    z. B. „Schick eine Sprachnachricht an das Kinderzimmer“.
+  domain: script
+  author: Phone Revive
+  input:
+    standard_raum:
+      name: Aufnehmendes Gerät (Raum), wenn keiner genannt wird
+      default: ""
+      selector:
+        text: {}
+
+description: Startet die Aufnahme einer Sprachnachricht für einen anderen Raum oder eine Person.
+mode: parallel
+fields:
+  ziel:
+    name: Ziel
+    description: Raum oder Person, für die die Nachricht ist.
+    required: true
+    selector:
+      text: {}
+  raum:
+    name: Raum
+    description: Wo aufgenommen wird (dort, wo gesprochen wurde). Leer = Standard.
+    selector:
+      text: {}
+
+variables:
+  standard_raum: !input standard_raum
+sequence:
+  - action: phone_revive.sprachnachricht_aufnehmen
+    data:
+      raum: "{{ raum | default(standard_raum, true) }}"
+      ziel: "{{ ziel }}"
+      sekunden: 20
+    response_variable: antwort
+  - stop: Aufnahme läuft, jetzt sprechen
+    response_variable: antwort

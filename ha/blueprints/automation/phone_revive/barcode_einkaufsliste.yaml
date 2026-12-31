@@ -1,0 +1,52 @@
+blueprint:
+  name: "Phone Revive: Barcode auf die Einkaufsliste"
+  description: >
+    Leere Packung vor die Kamera eines Phone-Revive-Geräts halten: der Artikel landet auf
+    einer To-do-Liste. Bekannte Barcodes lassen sich mit Namen hinterlegen (kein Internet nötig).
+  domain: automation
+  author: Phone Revive
+  input:
+    liste:
+      name: Einkaufsliste
+      selector:
+        entity:
+          domain: todo
+    namen:
+      name: Bekannte Barcodes
+      description: 'Zuordnung Barcode: Name, z. B. {"4000400123456": "Milch"}'
+      default: {}
+      selector:
+        object: {}
+    bestaetigen:
+      name: Auf dem Display bestätigen
+      default: true
+      selector:
+        boolean: {}
+
+mode: queued
+trigger:
+  - trigger: event
+    event_type: esphome.phone_revive_barcode
+variables:
+  namen: !input namen
+  bestaetigen: !input bestaetigen
+  # In einer Vorlage rechnen: als eigene Variable würde HA den Code als Zahl lesen (führende Nullen weg)
+  artikel: >
+    {% set c = trigger.event.data.code | string %}
+    {{ namen.get(c, 'Artikel ' ~ c) if namen is mapping else 'Artikel ' ~ c }}
+action:
+  - action: todo.add_item
+    target:
+      entity_id: !input liste
+    data:
+      item: "{{ artikel }}"
+  - if: "{{ bestaetigen }}"
+    then:
+      - action: phone_revive.popup
+        continue_on_error: true
+        data:
+          geraet: "{{ device_attr(trigger.event.data.device_id, 'name') or trigger.event.data.device }}"
+          titel: Einkaufsliste
+          text: "{{ artikel }} hinzugefügt"
+          dauer: 5
+          id: barcode

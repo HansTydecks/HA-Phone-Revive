@@ -80,6 +80,15 @@ fun main(args: Array<String>) {
     registry.register(EntitySpec("reload", "Neu laden", EntityKind.BUTTON)) { c -> if (c is Command.Press) registry.fireEvent("touch", "pressed") }
     registry.register(EntitySpec("touch", "Berührung", EntityKind.EVENT, options = listOf("pressed")))
     registry.register(EntitySpec("camera", "Kamera", EntityKind.CAMERA))
+    // Aktionen wie in der App; der Test liest die Ausgabe "ACTION <name> <argumente>"
+    fun printAction(name: String): (Map<String, Any>) -> Unit = { v -> println("ACTION $name ${v.toSortedMap()}"); System.out.flush() }
+    registry.registerAction(DeviceAction("popup", listOf(
+        ActionArg("titel", ArgType.STRING), ActionArg("text", ArgType.STRING), ActionArg("bild_url", ArgType.STRING),
+        ActionArg("knoepfe", ArgType.STRING), ActionArg("dauer", ArgType.INT), ActionArg("bild_intervall", ArgType.INT),
+        ActionArg("ton", ArgType.BOOL), ActionArg("id", ArgType.STRING)), printAction("popup")))
+    registry.registerAction(DeviceAction("popup_schliessen", listOf(ActionArg("id", ArgType.STRING)), printAction("popup_schliessen")))
+    registry.registerAction(DeviceAction("sms_senden", listOf(ActionArg("nummer", ArgType.STRING), ActionArg("text", ArgType.STRING)), printAction("sms_senden")))
+    registry.registerAction(DeviceAction("sprachnachricht", listOf(ActionArg("sekunden", ArgType.INT), ActionArg("ziel", ArgType.STRING)), printAction("sprachnachricht")))
     registry.registerAction(DeviceAction("send_ir", listOf(ActionArg("frequency", ArgType.INT), ActionArg("pattern", ArgType.STRING))) { v ->
         registry.update("say", "IR ${v["frequency"]} ${v["pattern"]}")
     })

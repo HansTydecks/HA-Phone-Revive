@@ -56,6 +56,158 @@
           "description": "Install on all devices right after publishing."
         }
       }
+    },
+    "popup": {
+      "name": "Show popup",
+      "description": "Shows a message with text, image or camera picture and up to four buttons on the devices. The answer arrives as event esphome.phone_revive_popup.",
+      "fields": {
+        "raum": {
+          "name": "Room",
+          "description": "One or more areas (name, comma separated). Empty: all devices."
+        },
+        "geraet": {
+          "name": "Device",
+          "description": "Device name instead of a room (optional)."
+        },
+        "titel": {
+          "name": "Title",
+          "description": "Heading"
+        },
+        "text": {
+          "name": "Text",
+          "description": "Message"
+        },
+        "kamera": {
+          "name": "Camera",
+          "description": "Show this camera (entity or name)"
+        },
+        "bild_url": {
+          "name": "Image URL",
+          "description": "Image in the home network; starting with / relative to HA"
+        },
+        "knoepfe": {
+          "name": "Buttons",
+          "description": "Up to four, comma separated"
+        },
+        "dauer": {
+          "name": "Duration",
+          "description": "Seconds, 0 = until closed"
+        },
+        "bild_intervall": {
+          "name": "Image refresh",
+          "description": "Seconds between images (camera: 2)"
+        },
+        "ton": {
+          "name": "Chime",
+          "description": "Play a chime"
+        },
+        "id": {
+          "name": "ID",
+          "description": "Identifier to replace or close the popup"
+        }
+      }
+    },
+    "popup_schliessen": {
+      "name": "Close popup",
+      "description": "Closes a popup (without ID: the current one).",
+      "fields": {
+        "raum": {
+          "name": "Room",
+          "description": "One or more areas (name, comma separated). Empty: all devices."
+        },
+        "geraet": {
+          "name": "Device",
+          "description": "Device name instead of a room (optional)."
+        },
+        "id": {
+          "name": "ID",
+          "description": "Popup identifier"
+        }
+      }
+    },
+    "durchsage": {
+      "name": "Announcement",
+      "description": "Speaks an announcement through the devices' voice satellites.",
+      "fields": {
+        "raum": {
+          "name": "Room",
+          "description": "One or more areas (name, comma separated). Empty: all devices."
+        },
+        "geraet": {
+          "name": "Device",
+          "description": "Device name instead of a room (optional)."
+        },
+        "nachricht": {
+          "name": "Message",
+          "description": "What to say"
+        },
+        "gong": {
+          "name": "Chime first",
+          "description": "Sound before the announcement"
+        }
+      }
+    },
+    "bildschirm": {
+      "name": "Switch screen",
+      "description": "Turns the devices' screen on or off.",
+      "fields": {
+        "raum": {
+          "name": "Room",
+          "description": "One or more areas (name, comma separated). Empty: all devices."
+        },
+        "geraet": {
+          "name": "Device",
+          "description": "Device name instead of a room (optional)."
+        },
+        "an": {
+          "name": "On",
+          "description": "Turn on (else off)"
+        },
+        "helligkeit": {
+          "name": "Brightness",
+          "description": "Percent (0 = unchanged)"
+        }
+      }
+    },
+    "sms_senden": {
+      "name": "Send SMS",
+      "description": "Sends an SMS through a device with a SIM. Only to numbers allowed on the device.",
+      "fields": {
+        "geraet": {
+          "name": "Device",
+          "description": "Device name instead of a room (optional)."
+        },
+        "nummer": {
+          "name": "Number",
+          "description": "Empty: first allowed number"
+        },
+        "text": {
+          "name": "Text",
+          "description": "Message"
+        }
+      }
+    },
+    "sprachnachricht_aufnehmen": {
+      "name": "Record voice message",
+      "description": "Records a voice message on the device; when done, event esphome.phone_revive_voice_message carries URL and target.",
+      "fields": {
+        "raum": {
+          "name": "Room",
+          "description": "One or more areas (name, comma separated). Empty: all devices."
+        },
+        "geraet": {
+          "name": "Device",
+          "description": "Device name instead of a room (optional)."
+        },
+        "sekunden": {
+          "name": "Maximum",
+          "description": "Seconds (ends earlier on silence)"
+        },
+        "ziel": {
+          "name": "Target",
+          "description": "For whom or which room"
+        }
+      }
     }
   }
 }

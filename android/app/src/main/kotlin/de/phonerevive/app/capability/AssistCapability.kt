@@ -40,6 +40,7 @@ class AssistCapability(
 
     @Volatile private var streaming = false
     @Volatile private var pipelineActive = false
+        set(v) { field = v; sat.soundEvents?.setPaused(v) }
     @Volatile private var wakeMode = initialMode()
     @Volatile private var conversationId = ""
     @Volatile private var pendingTtsUrl: String? = null

@@ -37,10 +37,11 @@ class SoundEventsCapability(sat: SatelliteContext) : AppCapability(sat) {
     private val activeState = HashMap<SoundType, Boolean>()
 
     private val listener = Microphone.Listener { pcm, len ->
-        if (paused) return@Listener
+        // Rauchmelder-Töne immer prüfen (Sicherheit); die KI-Erkennung nicht, solange das Gerät selbst
+        // spricht, zuhört oder Musik spielt, sonst „hört“ sie den eigenen Lautsprecher
         val alarms = tone.feed(pcm, len)
         for (a in alarms) sat.main.post { onToneAlarm(a) }
-        if (aiEnabled) collect(pcm, len)
+        if (aiEnabled && !paused && sat.media?.isPlaying != true) collect(pcm, len)
     }
 
     private val stateTick = object : Runnable {

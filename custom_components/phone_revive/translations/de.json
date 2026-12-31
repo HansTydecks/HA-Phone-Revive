@@ -56,6 +56,158 @@
           "description": "Nach dem Bereitstellen auf allen Geräten installieren."
         }
       }
+    },
+    "popup": {
+      "name": "Hinweis auf dem Display",
+      "description": "Zeigt einen Hinweis mit Text, Bild oder Kamerabild und bis zu vier Knöpfen auf den Geräten. Die Antwort kommt als Ereignis esphome.phone_revive_popup.",
+      "fields": {
+        "raum": {
+          "name": "Raum",
+          "description": "Ein oder mehrere Räume (Name, durch Komma getrennt). Leer: alle Geräte."
+        },
+        "geraet": {
+          "name": "Gerät",
+          "description": "Name des Geräts statt Raum (optional)."
+        },
+        "titel": {
+          "name": "Titel",
+          "description": "Überschrift"
+        },
+        "text": {
+          "name": "Text",
+          "description": "Nachricht"
+        },
+        "kamera": {
+          "name": "Kamera",
+          "description": "Kamerabild zeigen (Entity oder Name)"
+        },
+        "bild_url": {
+          "name": "Bild-Adresse",
+          "description": "Bild im Heimnetz; mit / beginnend relativ zu HA"
+        },
+        "knoepfe": {
+          "name": "Knöpfe",
+          "description": "Bis zu vier, durch Komma getrennt, z. B. Öffnen, Ignorieren"
+        },
+        "dauer": {
+          "name": "Dauer",
+          "description": "Sekunden, 0 = bis zum Schließen"
+        },
+        "bild_intervall": {
+          "name": "Bild neu laden",
+          "description": "Sekunden zwischen Bildern (Kamera: 2)"
+        },
+        "ton": {
+          "name": "Gong",
+          "description": "Mit Ton"
+        },
+        "id": {
+          "name": "ID",
+          "description": "Kennung, um den Hinweis zu ersetzen oder zu schließen"
+        }
+      }
+    },
+    "popup_schliessen": {
+      "name": "Hinweis schließen",
+      "description": "Schließt einen Hinweis (ohne ID: den aktuellen).",
+      "fields": {
+        "raum": {
+          "name": "Raum",
+          "description": "Ein oder mehrere Räume (Name, durch Komma getrennt). Leer: alle Geräte."
+        },
+        "geraet": {
+          "name": "Gerät",
+          "description": "Name des Geräts statt Raum (optional)."
+        },
+        "id": {
+          "name": "ID",
+          "description": "Kennung des Hinweises"
+        }
+      }
+    },
+    "durchsage": {
+      "name": "Durchsage",
+      "description": "Spricht eine Durchsage über die Sprachassistenten der Geräte.",
+      "fields": {
+        "raum": {
+          "name": "Raum",
+          "description": "Ein oder mehrere Räume (Name, durch Komma getrennt). Leer: alle Geräte."
+        },
+        "geraet": {
+          "name": "Gerät",
+          "description": "Name des Geräts statt Raum (optional)."
+        },
+        "nachricht": {
+          "name": "Nachricht",
+          "description": "Was gesagt werden soll"
+        },
+        "gong": {
+          "name": "Gong vorher",
+          "description": "Ton vor der Durchsage"
+        }
+      }
+    },
+    "bildschirm": {
+      "name": "Bildschirm schalten",
+      "description": "Schaltet den Bildschirm der Geräte ein oder aus.",
+      "fields": {
+        "raum": {
+          "name": "Raum",
+          "description": "Ein oder mehrere Räume (Name, durch Komma getrennt). Leer: alle Geräte."
+        },
+        "geraet": {
+          "name": "Gerät",
+          "description": "Name des Geräts statt Raum (optional)."
+        },
+        "an": {
+          "name": "An",
+          "description": "Einschalten (sonst aus)"
+        },
+        "helligkeit": {
+          "name": "Helligkeit",
+          "description": "Prozent (0 = unverändert)"
+        }
+      }
+    },
+    "sms_senden": {
+      "name": "SMS senden",
+      "description": "Verschickt eine SMS über ein Gerät mit SIM. Nur an Nummern, die am Gerät erlaubt sind.",
+      "fields": {
+        "geraet": {
+          "name": "Gerät",
+          "description": "Name des Geräts statt Raum (optional)."
+        },
+        "nummer": {
+          "name": "Nummer",
+          "description": "Leer: erste erlaubte Nummer"
+        },
+        "text": {
+          "name": "Text",
+          "description": "Nachricht"
+        }
+      }
+    },
+    "sprachnachricht_aufnehmen": {
+      "name": "Sprachnachricht aufnehmen",
+      "description": "Nimmt am Gerät eine Sprachnachricht auf; fertig kommt das Ereignis esphome.phone_revive_voice_message mit Adresse und Ziel.",
+      "fields": {
+        "raum": {
+          "name": "Raum",
+          "description": "Ein oder mehrere Räume (Name, durch Komma getrennt). Leer: alle Geräte."
+        },
+        "geraet": {
+          "name": "Gerät",
+          "description": "Name des Geräts statt Raum (optional)."
+        },
+        "sekunden": {
+          "name": "Höchstens",
+          "description": "Sekunden (endet früher bei Stille)"
+        },
+        "ziel": {
+          "name": "Ziel",
+          "description": "Für wen oder welchen Raum"
+        }
+      }
     }
   }
 }

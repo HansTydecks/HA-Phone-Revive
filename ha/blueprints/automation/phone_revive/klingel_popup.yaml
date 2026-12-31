@@ -1,0 +1,80 @@
+blueprint:
+  name: "Phone Revive: Türklingel mit Kamerabild"
+  description: >
+    Klingelt es, zeigen die Displays das Bild der Türkamera mit Knöpfen und sagen optional
+    eine Durchsage an. Wird „Öffnen“ gedrückt, laufen die Aktionen zum Öffnen (z. B. Türöffner).
+  domain: automation
+  author: Phone Revive
+  input:
+    klingel:
+      name: Klingel
+      description: Taster, Binärsensor oder Event der Klingel.
+      selector:
+        entity:
+          domain: [binary_sensor, event, input_button, button]
+    kamera:
+      name: Türkamera
+      default: ""
+      selector:
+        entity:
+          domain: camera
+    raeume:
+      name: Räume
+      description: Leer = alle Displays.
+      default: ""
+      selector:
+        text: {}
+    durchsage:
+      name: Durchsage
+      default: Es hat geklingelt.
+      selector:
+        text: {}
+    oeffnen:
+      name: Aktionen zum Öffnen
+      default: []
+      selector:
+        action: {}
+
+mode: single
+max_exceeded: silent
+trigger:
+  - trigger: state
+    entity_id: !input klingel
+    to: ~
+condition:
+  - "{{ trigger.to_state.state not in ['off', 'unavailable', 'unknown'] }}"
+variables:
+  kamera: !input kamera
+  raeume: !input raeume
+  durchsage: !input durchsage
+action:
+  - action: phone_revive.popup
+    continue_on_error: true
+    data:
+      raum: "{{ raeume }}"
+      titel: Es klingelt
+      text: "{{ '' if kamera else 'Jemand ist an der Tür.' }}"
+      kamera: "{{ kamera }}"
+      knoepfe: Öffnen, Ignorieren
+      ton: true
+      dauer: 60
+      id: klingel
+  - if: "{{ durchsage | length > 0 }}"
+    then:
+      - action: phone_revive.durchsage
+        continue_on_error: true
+        data:
+          raum: "{{ raeume }}"
+          nachricht: "{{ durchsage }}"
+  - wait_for_trigger:
+      - trigger: event
+        event_type: esphome.phone_revive_popup
+        event_data: {id: klingel}
+    timeout: 60
+  - if: "{{ wait.trigger is not none and wait.trigger.event.data.button == 'Öffnen' }}"
+    then:
+      - action: phone_revive.popup_schliessen
+        continue_on_error: true
+        data: {id: klingel}
+      - choose: []
+        default: !input oeffnen

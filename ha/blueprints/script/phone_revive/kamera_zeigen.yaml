@@ -1,0 +1,60 @@
+blueprint:
+  name: "Phone Revive: Kamerabild auf einem Display zeigen"
+  description: >
+    Werkzeug für Assist: zeigt das Live-Bild einer Kamera auf den Displays eines Raums,
+    z. B. „Zeig mir die Haustür im Wohnzimmer“. Das Bild kommt über HA im Heimnetz.
+  domain: script
+  author: Phone Revive
+  input:
+    standard_kamera:
+      name: Kamera, wenn keine genannt wird
+      default: ""
+      selector:
+        entity:
+          domain: camera
+    standard_raum:
+      name: Raum, wenn keiner genannt wird
+      default: ""
+      selector:
+        text: {}
+    dauer:
+      name: Anzeigedauer
+      default: 60
+      selector:
+        number: {min: 10, max: 600, unit_of_measurement: s}
+
+description: Zeigt das Live-Bild einer Kamera (z. B. Haustür, Garten) auf dem Display in einem Raum.
+mode: parallel
+fields:
+  kamera:
+    name: Kamera
+    description: Name der Kamera, z. B. Haustür oder Garten. Leer = Standard.
+    selector:
+      text: {}
+  raum:
+    name: Raum
+    description: Auf welchem Display (Raum) das Bild erscheinen soll. Leer = Standard.
+    selector:
+      text: {}
+
+variables:
+  standard_kamera: !input standard_kamera
+  standard_raum: !input standard_raum
+  dauer: !input dauer
+  gewaehlt: "{{ kamera | default(standard_kamera, true) }}"
+sequence:
+  - if: "{{ not gewaehlt }}"
+    then:
+      - stop: Keine Kamera angegeben
+        error: true
+  - action: phone_revive.popup
+    data:
+      raum: "{{ raum | default(standard_raum, true) }}"
+      titel: "{{ state_attr(gewaehlt, 'friendly_name') or gewaehlt }}"
+      kamera: "{{ gewaehlt }}"
+      knoepfe: Schließen
+      dauer: "{{ dauer | int }}"
+      id: kamera
+    response_variable: antwort
+  - stop: Kamerabild angezeigt
+    response_variable: antwort

@@ -1,0 +1,41 @@
+blueprint:
+  name: "Phone Revive: SMS senden"
+  description: >
+    Werkzeug für Assist: verschickt eine SMS über ein Phone-Revive-Gerät mit SIM-Karte,
+    auch ohne Internet. Das Gerät schickt nur an Nummern aus seiner Liste erlaubter Nummern.
+  domain: script
+  author: Phone Revive
+  input:
+    geraet:
+      name: Gerät mit SIM
+      description: Name des Geräts (leer = erstes Gerät mit SMS).
+      default: ""
+      selector:
+        text: {}
+    nummer:
+      name: Empfänger
+      description: Leer = erste erlaubte Nummer am Gerät.
+      default: ""
+      selector:
+        text: {}
+
+description: Schickt eine kurze SMS an den Hausbesitzer (ohne Internet, über eine SIM im Haus).
+mode: queued
+fields:
+  text:
+    name: Text
+    description: Inhalt der SMS (kurz halten).
+    required: true
+    selector:
+      text: {}
+
+sequence:
+  # Nummer und Gerät ohne Vorlage durchreichen: HA würde "+49…" sonst als Zahl lesen und das + verlieren
+  - action: phone_revive.sms_senden
+    data:
+      geraet: !input geraet
+      nummer: !input nummer
+      text: "{{ text[:300] }}"
+    response_variable: antwort
+  - stop: SMS gesendet
+    response_variable: antwort

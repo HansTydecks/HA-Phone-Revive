@@ -1,0 +1,56 @@
+blueprint:
+  name: "Phone Revive: Sprachnachricht weiterleiten"
+  description: >
+    Ist eine Sprachnachricht aufgenommen (Taste am Gerät oder Werkzeug „Sprachnachricht
+    aufnehmen“), spielt diese Automation sie im Zielraum ab. Ohne Ziel spielt sie auf den
+    Standard-Lautsprechern. Die Datei liegt nur im Heimnetz (1 Stunde).
+  domain: automation
+  author: Phone Revive
+  input:
+    standard:
+      name: Lautsprecher ohne Ziel
+      default: []
+      selector:
+        entity:
+          domain: media_player
+          multiple: true
+    hinweis:
+      name: Hinweis auf dem Display im Zielraum
+      default: true
+      selector:
+        boolean: {}
+
+mode: queued
+trigger:
+  - trigger: event
+    event_type: esphome.phone_revive_voice_message
+variables:
+  standard: !input standard
+  hinweis: !input hinweis
+  ziel: "{{ trigger.event.data.target | default('') }}"
+  ziel_bereich: "{{ area_id(ziel) if ziel else none }}"
+  von: "{{ area_name(trigger.event.data.device_id) or trigger.event.data.device }}"
+  spieler: >
+    {% set im_raum = area_entities(ziel_bereich) | select('match', 'media_player\.') | list if ziel_bereich else [] %}
+    {{ im_raum if im_raum else standard }}
+condition:
+  - "{{ spieler | length > 0 }}"
+action:
+  - if: "{{ hinweis and ziel_bereich is not none }}"
+    then:
+      - action: phone_revive.popup
+        continue_on_error: true
+        data:
+          raum: "{{ ziel_bereich }}"
+          titel: Sprachnachricht
+          text: "Von {{ von }}"
+          dauer: 20
+          ton: true
+  - action: media_player.play_media
+    target:
+      entity_id: "{{ spieler }}"
+    data:
+      media:
+        media_content_id: "{{ trigger.event.data.url }}"
+        media_content_type: music
+      announce: true

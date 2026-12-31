@@ -1,0 +1,77 @@
+blueprint:
+  name: "Phone Revive: Geräusch erkannt"
+  description: >
+    Meldet Geräusche, die ein Phone-Revive-Gerät erkennt (Rauchmelder, CO-Melder, Glasbruch,
+    Baby, Hund, Klingel …). Die Erkennung läuft auf dem Gerät, ohne Cloud. Optional zeigt
+    sie einen Hinweis auf allen Displays und führt eigene Aktionen aus (Benachrichtigung,
+    Licht an …).
+  domain: automation
+  author: Phone Revive
+  input:
+    arten:
+      name: Geräusche
+      default: [rauchmelder, co_melder, glasbruch]
+      selector:
+        select:
+          multiple: true
+          options:
+            - {label: Rauchmelder, value: rauchmelder}
+            - {label: CO-Melder, value: co_melder}
+            - {label: Glasbruch, value: glasbruch}
+            - {label: Baby weint, value: baby}
+            - {label: Hund bellt, value: hund}
+            - {label: Katze, value: katze}
+            - {label: Türklingel, value: klingel}
+            - {label: Klopfen, value: klopfen}
+            - {label: Schrei, value: schrei}
+            - {label: Sirene, value: sirene}
+            - {label: Wecker/Alarm, value: alarm}
+            - {label: Telefon klingelt, value: telefon}
+            - {label: Wasser läuft, value: wasser}
+    popup:
+      name: Hinweis auf allen Displays
+      default: true
+      selector:
+        boolean: {}
+    aktionen:
+      name: Weitere Aktionen
+      description: >
+        Z. B. eine Benachrichtigung. Verfügbar: {{ art }}, {{ name }} (z. B. Glasbruch) und {{ raum }}.
+      default: []
+      selector:
+        action: {}
+    sperre:
+      name: Nicht öfter als
+      default: 120
+      selector:
+        number: {min: 0, max: 3600, unit_of_measurement: s}
+
+mode: queued
+max_exceeded: silent
+trigger:
+  - trigger: event
+    event_type: esphome.phone_revive_sound
+variables:
+  arten: !input arten
+  popup: !input popup
+  sperre: !input sperre
+  art: "{{ trigger.event.data.type }}"
+  name: "{{ trigger.event.data.label }}"
+  raum: "{{ area_name(trigger.event.data.device_id) or trigger.event.data.device }}"
+condition:
+  - "{{ art in arten }}"
+  - "{{ this.attributes.last_triggered is none or (now() - this.attributes.last_triggered).total_seconds() > sperre | int or art in ['rauchmelder', 'co_melder'] }}"
+action:
+  - if: "{{ popup }}"
+    then:
+      - action: phone_revive.popup
+        continue_on_error: true
+        data:
+          titel: "{{ name }}"
+          text: "{{ name }} erkannt: {{ raum }}"
+          knoepfe: OK
+          ton: true
+          dauer: 300
+          id: "geraeusch_{{ art }}"
+  - choose: []
+    default: !input aktionen

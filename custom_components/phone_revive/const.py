@@ -24,6 +24,7 @@ KEYS = (
     "update_url",
     "internet_reachable",
     "mobile_data",
+    "screen",
 )
 
 # Ordner unter /config/www, aus dem HA die APK ins Heimnetz ausliefert (/local/phone_revive/…)

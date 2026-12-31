@@ -1,0 +1,40 @@
+blueprint:
+  name: "Phone Revive: Durchsage"
+  description: >
+    Werkzeug für Assist: spricht eine Durchsage über die Phone-Revive-Geräte in einem
+    oder mehreren Räumen, z. B. „Sag im Kinderzimmer: Zähne putzen“.
+  domain: script
+  author: Phone Revive
+  input:
+    standard_raum:
+      name: Raum, wenn keiner genannt wird
+      description: Leer lassen für alle Geräte.
+      default: ""
+      selector:
+        text: {}
+
+description: Spricht eine Durchsage über die Lautsprecher in einem oder mehreren Räumen.
+mode: parallel
+fields:
+  nachricht:
+    name: Nachricht
+    description: Was gesagt werden soll.
+    required: true
+    selector:
+      text: {}
+  raum:
+    name: Raum
+    description: Ein Raum oder mehrere, durch Komma getrennt. Leer = Standard.
+    selector:
+      text: {}
+
+variables:
+  standard_raum: !input standard_raum
+sequence:
+  - action: phone_revive.durchsage
+    data:
+      raum: "{{ raum | default(standard_raum, true) }}"
+      nachricht: "{{ nachricht }}"
+    response_variable: antwort
+  - stop: Durchsage gesprochen
+    response_variable: antwort

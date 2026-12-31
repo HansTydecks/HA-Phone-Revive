@@ -1,0 +1,45 @@
+blueprint:
+  name: "Phone Revive: Bildschirm ein- oder ausschalten"
+  description: >
+    Werkzeug für Assist: schaltet den Bildschirm der Phone-Revive-Displays in einem Raum,
+    z. B. „Mach das Display im Flur aus“.
+  domain: script
+  author: Phone Revive
+  input:
+    standard_raum:
+      name: Raum, wenn keiner genannt wird
+      default: ""
+      selector:
+        text: {}
+
+description: Schaltet den Bildschirm eines Wand-Displays in einem Raum ein oder aus.
+mode: parallel
+fields:
+  an:
+    name: An
+    description: true zum Einschalten, false zum Ausschalten.
+    required: true
+    selector:
+      boolean: {}
+  raum:
+    name: Raum
+    description: Raum des Displays. Leer = Standard.
+    selector:
+      text: {}
+  helligkeit:
+    name: Helligkeit
+    description: Helligkeit in Prozent (optional, nur beim Einschalten).
+    selector:
+      number: {min: 1, max: 100, unit_of_measurement: "%"}
+
+variables:
+  standard_raum: !input standard_raum
+sequence:
+  - action: phone_revive.bildschirm
+    data:
+      raum: "{{ raum | default(standard_raum, true) }}"
+      an: "{{ an | bool }}"
+      helligkeit: "{{ helligkeit | default(0, true) | int }}"
+    response_variable: antwort
+  - stop: Bildschirm geschaltet
+    response_variable: antwort
