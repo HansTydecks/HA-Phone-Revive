@@ -25,37 +25,58 @@ enum class Capability(val id: String, val label: String, val description: String
 }
 
 /** Einsatzzweck. Setzt die Startwerte der Fähigkeiten; alles bleibt später änderbar. */
-enum class Profile(val id: String, val title: String, val description: String, val capabilities: Set<Capability>, val screenOffByDefault: Boolean = false) {
+enum class Profile(val id: String, val title: String, val description: String, val capabilities: Set<Capability>,
+                   val screenOffByDefault: Boolean = false, val icon: String = "📱") {
     WALL_PANEL(
-        "wall_panel", "Wandpanel", "Dashboard an der Wand, Bildschirm geht bei Annäherung an",
-        setOf(Capability.DASHBOARD, Capability.SCREEN_CONTROL, Capability.SENSORS, Capability.MEDIA),
+        "wall_panel", "Wandpanel", "Dashboard an der Wand, mit Sprachsteuerung, Popups und Geräusch-Erkennung",
+        setOf(Capability.DASHBOARD, Capability.SCREEN_CONTROL, Capability.SENSORS, Capability.MEDIA, Capability.ASSIST,
+            Capability.POPUP, Capability.BUTTONS, Capability.NFC, Capability.SOUND_EVENTS, Capability.PRESENCE),
+        icon = "🖼️",
     ),
     WALL_PANEL_CAMERA(
-        "wall_panel_camera", "Wandpanel mit Kamera", "Wie Wandpanel, zusätzlich Kamera und Bewegungsmelder",
-        setOf(Capability.DASHBOARD, Capability.SCREEN_CONTROL, Capability.SENSORS, Capability.MEDIA, Capability.CAMERA, Capability.MOTION),
-    ),
-    SECURITY_CAMERA(
-        "security_camera", "Überwachungskamera", "Bildschirm aus, Kamera-Stream, Bewegung und Geräuschpegel",
-        setOf(Capability.CAMERA, Capability.MOTION, Capability.SOUND_LEVEL, Capability.SCREEN_CONTROL),
-        screenOffByDefault = true,
-    ),
-    INFO_DISPLAY(
-        "info_display", "Info-Display", "Eine feste Ansicht: Uhr, Kalender, Abfahrten, Bilderrahmen",
-        setOf(Capability.DASHBOARD, Capability.SCREEN_CONTROL, Capability.SENSORS),
+        "wall_panel_camera", "Wandpanel mit Kamera", "Wie Wandpanel, zusätzlich Kamerabild und Bewegungsmelder",
+        setOf(Capability.DASHBOARD, Capability.SCREEN_CONTROL, Capability.SENSORS, Capability.MEDIA, Capability.ASSIST,
+            Capability.CAMERA, Capability.MOTION, Capability.PRESENCE, Capability.POPUP, Capability.BUTTONS, Capability.NFC, Capability.SOUND_EVENTS),
+        icon = "📹",
     ),
     VOICE_SATELLITE(
-        "voice_satellite", "Sprach-Satellit", "Assist, Durchsagen und Musik",
-        setOf(Capability.ASSIST, Capability.MEDIA, Capability.SCREEN_CONTROL, Capability.DASHBOARD),
+        "voice_satellite", "Sprach-Satellit", "„Okay Nabu“ im Raum: Assist, Timer, Durchsagen, Musik, Gegensprechen",
+        setOf(Capability.ASSIST, Capability.MEDIA, Capability.SCREEN_CONTROL, Capability.DASHBOARD, Capability.INTERCOM,
+            Capability.SOUND_EVENTS, Capability.POPUP, Capability.BUTTONS),
+        icon = "🎙️",
+    ),
+    KITCHEN(
+        "kitchen", "Küchen-Assistent", "Timer per Sprache, Einkaufsliste per Barcode, Rezepte und Rauchmelder im Blick",
+        setOf(Capability.ASSIST, Capability.MEDIA, Capability.DASHBOARD, Capability.SCREEN_CONTROL, Capability.BARCODE,
+            Capability.CAMERA, Capability.POPUP, Capability.SOUND_EVENTS, Capability.BUTTONS, Capability.PRESENCE),
+        icon = "🍳",
+    ),
+    DOOR_STATION(
+        "door_station", "Eingang / Türstation", "Am Eingang: Kamera, Bewegung, Türkontakt, NFC-Tags, Gegensprechen",
+        setOf(Capability.CAMERA, Capability.MOTION, Capability.PRESENCE, Capability.DOOR_CONTACT, Capability.NFC, Capability.INTERCOM,
+            Capability.MEDIA, Capability.ASSIST, Capability.POPUP, Capability.DASHBOARD, Capability.SCREEN_CONTROL, Capability.SOUND_EVENTS),
+        icon = "🚪",
+    ),
+    SECURITY_CAMERA(
+        "security_camera", "Überwachung", "Bildschirm aus: Kamera, Bewegung, Glasbruch/Rauchmelder hören, Türkontakt",
+        setOf(Capability.CAMERA, Capability.MOTION, Capability.SOUND_LEVEL, Capability.SOUND_EVENTS, Capability.DOOR_CONTACT, Capability.SCREEN_CONTROL),
+        screenOffByDefault = true, icon = "🛡️",
+    ),
+    INFO_DISPLAY(
+        "info_display", "Info-Display", "Eine feste Ansicht: Uhr, Kalender, Abfahrten, Bilderrahmen; an, wenn jemand hinsieht",
+        setOf(Capability.DASHBOARD, Capability.SCREEN_CONTROL, Capability.SENSORS, Capability.POPUP, Capability.PRESENCE),
+        icon = "🗓️",
     ),
     SENSOR_BOX(
-        "sensor_box", "Sensor- und BLE-Box", "Bildschirm aus, Bluetooth-Proxy und Sensoren",
-        setOf(Capability.BLE_PROXY, Capability.SENSORS, Capability.SOUND_LEVEL, Capability.SCREEN_CONTROL),
-        screenOffByDefault = true,
+        "sensor_box", "Sensor- und BLE-Box", "Bildschirm aus: Bluetooth-Proxy, Sensoren, Geräusche, SMS-Gateway",
+        setOf(Capability.BLE_PROXY, Capability.SENSORS, Capability.SOUND_LEVEL, Capability.SOUND_EVENTS, Capability.DOOR_CONTACT,
+            Capability.SMS, Capability.SCREEN_CONTROL),
+        screenOffByDefault = true, icon = "📡",
     ),
     COMPUTE_NODE(
         "compute_node", "Rechenknoten", "Nur PV-Rechnen und Akkuschutz",
         setOf(Capability.COMPUTE, Capability.SCREEN_CONTROL),
-        screenOffByDefault = true,
+        screenOffByDefault = true, icon = "☀️",
     );
 
     companion object {

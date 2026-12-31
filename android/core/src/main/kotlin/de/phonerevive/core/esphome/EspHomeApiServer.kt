@@ -48,6 +48,13 @@ class EspHomeApiServer(
     var cameraProvider: CameraProvider? = null
     var bleScanner: BleScannerControl? = null
     var voiceHandler: VoiceSatelliteHandler? = null
+    /** Uhrzeit von HA (Unix-Sekunden, Zeitzone als Text); Geräte ohne Internet haben kein NTP. */
+    var timeListener: ((epochSeconds: Long, timezone: String) -> Unit)? = null
+
+    /** Fragt bei allen verbundenen HA-Instanzen die Uhrzeit an. */
+    fun requestTime() {
+        connections.filter { it.haStatesSubscribed }.forEach { it.send(Msg.GET_TIME_REQUEST, ByteArray(0)) }
+    }
     /** Wenn gesetzt, meldet das Gerät den BLE-Proxy an HA. */
     var bluetoothProxyEnabled = false
     var voiceAssistantEnabled = false
@@ -412,13 +419,17 @@ class EspHomeApiServer(
                 Msg.SUBSCRIBE_HA_SERVICES -> haServicesSubscribed = true
                 Msg.SUBSCRIBE_HA_STATES -> {
                     haStatesSubscribed = true
+                    send(Msg.GET_TIME_REQUEST, ByteArray(0))
                     haStateSubscriptions.forEach { (e, a, _) -> send(Msg.SUBSCRIBE_HA_STATE_RESPONSE, ProtoWriter().string(1, e).string(2, a).toByteArray()) }
                 }
                 Msg.HA_STATE_RESPONSE -> {
                     val entity = m.string(1); val state = m.string(2); val attr = m.string(3).ifEmpty { null }
                     haStateSubscriptions.filter { it.first == entity && it.second == attr }.forEach { runCatching { it.third(state) } }
                 }
-                Msg.GET_TIME_RESPONSE -> {}
+                Msg.GET_TIME_RESPONSE -> {
+                    val epoch = m.fixed32(1).toLong() and 0xFFFFFFFFL
+                    if (epoch > 0) runCatching { timeListener?.invoke(epoch, m.string(2)) }
+                }
                 Msg.SWITCH_COMMAND -> command(m, Command.SetBool(m.bool(2)))
                 Msg.NUMBER_COMMAND -> command(m, Command.SetNumber(m.float(2)))
                 Msg.SELECT_COMMAND -> command(m, Command.SetText(m.string(2)))

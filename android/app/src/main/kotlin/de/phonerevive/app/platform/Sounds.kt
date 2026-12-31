@@ -25,6 +25,12 @@ object Sounds {
     /** Signal: Aufnahme beendet. */
     fun done() = beep(ToneGenerator.TONE_PROP_ACK, 150)
 
+    /** Gong für Türklingel/Popup: zwei Töne. */
+    fun chime() {
+        beep(ToneGenerator.TONE_CDMA_HIGH_L, 250)
+        main.postDelayed({ beep(ToneGenerator.TONE_CDMA_MED_L, 400) }, 300)
+    }
+
     val alarmRunning: Boolean get() = alarm != null
 
     /** Wecker-/Timer-Ton im Sekundentakt, höchstens [maxMs] lang. */

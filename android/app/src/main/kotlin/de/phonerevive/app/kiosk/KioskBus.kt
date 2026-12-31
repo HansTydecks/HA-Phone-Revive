@@ -15,7 +15,12 @@ object KioskBus {
         /** Sprechblase: [role] = "user", "assistant", "listening" oder "clear". */
         fun onConversation(role: String, text: String) {}
         fun onTimersChanged() {}
+        fun onPopupChanged() {}
     }
+
+    /** Hinweis-Fenster aus HA (Türklingel, Erinnerung, Rückfrage mit Knöpfen). */
+    data class Popup(val id: String, val title: String, val message: String, val imageUrl: String,
+                     val buttons: List<String>, val timeoutSec: Int, val refreshSec: Int)
 
     /** Ein laufender Sprach-Timer, für die Anzeige im Kiosk. */
     data class Timer(val id: String, val name: String, val totalSeconds: Int, val endsAt: Long, val active: Boolean,
@@ -44,6 +49,26 @@ object KioskBus {
         private set
     /** Wird vom Sprachassistenten gesetzt: Tippen auf einen klingelnden Timer stoppt ihn. */
     @Volatile var dismissAlarm: (() -> Unit)? = null
+
+    /** Aktuelles Popup (oder null). */
+    @Volatile var popup: Popup? = null
+        private set
+    /** Wird von der Popup-Fähigkeit gesetzt: Knopf im Popup gedrückt (null = geschlossen/abgelaufen). */
+    @Volatile var popupAnswer: ((id: String, button: String?) -> Unit)? = null
+    /** Wird von der Tasten-Fähigkeit gesetzt: Tasten und Gesten aus der Oberfläche. */
+    @Volatile var gesture: ((String) -> Unit)? = null
+    /** Lautstärketasten an HA statt an Android geben. */
+    @Volatile var volumeKeysToHa = false
+    /** Wird von der NFC-Fähigkeit gesetzt: Tag-ID (hex) angetippt. */
+    @Volatile var nfcTag: ((String) -> Unit)? = null
+
+    fun showPopup(p: Popup) { popup = p; post { it.onPopupChanged() } }
+    fun closePopup(id: String? = null) {
+        val cur = popup ?: return
+        if (id != null && id.isNotEmpty() && id != cur.id) return
+        popup = null
+        post { it.onPopupChanged() }
+    }
 
     fun add(l: Listener) = listeners.add(l)
     fun remove(l: Listener) = listeners.remove(l)

@@ -54,6 +54,8 @@ class KioskActivity : Activity(), KioskBus.Listener {
     private lateinit var micButton: TextView
     private lateinit var conversation: ConversationOverlay
     private lateinit var timerOverlay: TimerOverlay
+    private lateinit var popupOverlay: PopupOverlay
+    private lateinit var gestures: android.view.GestureDetector
     private val handler = Handler(Looper.getMainLooper())
     private var cornerTaps = 0
     private var lastCornerTap = 0L
@@ -85,11 +87,26 @@ class KioskActivity : Activity(), KioskBus.Listener {
         }
         conversation = ConversationOverlay(this)
         timerOverlay = TimerOverlay(this)
+        popupOverlay = PopupOverlay(this)
+        gestures = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
+            override fun onDoubleTap(e: MotionEvent): Boolean { KioskBus.gesture?.invoke("doppeltipp"); return false }
+            override fun onLongPress(e: MotionEvent) { KioskBus.gesture?.invoke("langdruck") }
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
+                // Wischen mit zwei Dritteln der Bildschirmbreite: links/rechts als Ereignis (z. B. Szenen wechseln)
+                val start = e1 ?: return false
+                val dx = e2.rawX - start.rawX
+                if (Math.abs(dx) > resources.displayMetrics.widthPixels * 0.66f && Math.abs(vx) > Math.abs(vy) * 2) {
+                    KioskBus.gesture?.invoke(if (dx > 0) "wischen_rechts" else "wischen_links")
+                }
+                return false
+            }
+        })
         setContentView(root)
         buildContent()
         root.addView(conversation.view, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { bottomMargin = dp(88) })
         root.addView(timerOverlay.view, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
         root.addView(micButton, FrameLayout.LayoutParams(dp(64), dp(64), Gravity.BOTTOM or Gravity.END).apply { setMargins(dp(16), dp(16), dp(16), dp(16)) })
+        root.addView(popupOverlay.view, FrameLayout.LayoutParams(-1, -1))
         root.addView(dimOverlay, FrameLayout.LayoutParams(-1, -1))
         enterKioskMode()
     }
@@ -194,7 +211,38 @@ class KioskActivity : Activity(), KioskBus.Listener {
             return true
         }
         checkCornerTap(ev)
+        if (KioskBus.gesture != null) runCatching { gestures.onTouchEvent(ev) }
         return super.dispatchTouchEvent(ev)
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        val code = event.keyCode
+        if (KioskBus.volumeKeysToHa && KioskBus.gesture != null &&
+            (code == android.view.KeyEvent.KEYCODE_VOLUME_UP || code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                KioskBus.touched()
+                KioskBus.gesture?.invoke(if (code == android.view.KeyEvent.KEYCODE_VOLUME_UP) "taste_lauter" else "taste_leiser")
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    /** NFC-Tags lesen, solange die Oberfläche sichtbar ist (Android schaltet NFC bei aus-Bildschirm ab). */
+    private fun enableNfc(on: Boolean) {
+        if (Build.VERSION.SDK_INT < 19) return
+        val nfc = runCatching { android.nfc.NfcAdapter.getDefaultAdapter(this) }.getOrNull() ?: return
+        runCatching {
+            if (on && KioskBus.nfcTag != null) {
+                val flags = android.nfc.NfcAdapter.FLAG_READER_NFC_A or android.nfc.NfcAdapter.FLAG_READER_NFC_B or
+                    android.nfc.NfcAdapter.FLAG_READER_NFC_F or android.nfc.NfcAdapter.FLAG_READER_NFC_V or
+                    android.nfc.NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK
+                nfc.enableReaderMode(this, { tag ->
+                    val id = tag.id.joinToString("") { "%02x".format(it) }
+                    handler.post { KioskBus.touched(); KioskBus.nfcTag?.invoke(id) }
+                }, flags, null)
+            } else nfc.disableReaderMode(this)
+        }
     }
 
     private fun askPin() {
@@ -253,12 +301,15 @@ class KioskActivity : Activity(), KioskBus.Listener {
         onScreenChanged()
         onAssistStateChanged(false)
         onTimersChanged()
+        onPopupChanged()
+        enableNfc(true)
         webView?.onResume()
         hideSystemUi()
     }
 
     override fun onPause() {
         timerOverlay.stop()
+        enableNfc(false)
         KioskBus.activityVisible = false
         KioskBus.remove(this)
         webView?.onPause()
@@ -267,6 +318,7 @@ class KioskActivity : Activity(), KioskBus.Listener {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        popupOverlay.stop()
         litePanel?.stop()
         webView?.destroy()
         super.onDestroy()
@@ -314,6 +366,9 @@ class KioskActivity : Activity(), KioskBus.Listener {
     override fun onConversation(role: String, text: String) = conversation.on(role, text)
 
     override fun onTimersChanged() = timerOverlay.update()
+
+    // Das Popup weckt den Bildschirm (PopupCapability), die Abdunklung liegt dann nicht mehr darüber
+    override fun onPopupChanged() = popupOverlay.update()
 
     override fun onToast(text: String) {
         Toast.makeText(this, text, Toast.LENGTH_LONG).show()

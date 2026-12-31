@@ -50,9 +50,11 @@ class LitePanel(private val ctx: Context, private val cfg: Config) {
 
     private val ticker = object : Runnable {
         override fun run() {
-            val now = Date()
-            clock.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now)
-            date.text = SimpleDateFormat("EEEE, d. MMMM", Locale.getDefault()).format(now)
+            // Zeit nach HA (ohne Internet kein NTP), in der Zeitzone von HA
+            val now = Date(de.phonerevive.core.runtime.HaClock.now())
+            val tz = de.phonerevive.core.runtime.HaClock.timezone.takeIf { it.isNotEmpty() }?.let { java.util.TimeZone.getTimeZone(it) }
+            clock.text = SimpleDateFormat("HH:mm", Locale.getDefault()).apply { tz?.let { timeZone = it } }.format(now)
+            date.text = SimpleDateFormat("EEEE, d. MMMM", Locale.getDefault()).apply { tz?.let { timeZone = it } }.format(now)
             val sat = SatelliteService.current
             status.text = if (sat == null) "Dienst startet …" else if (sat.bridge.connected) "" else "Keine Verbindung zu Home Assistant"
             if (cache == null) attach()

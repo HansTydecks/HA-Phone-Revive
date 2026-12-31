@@ -99,6 +99,8 @@ class Satellite(private val ctx: Context, val config: Config) {
         }
         add(BatteryCapability(sat, compute))
         add(DeviceCapability(sat))
+        add(de.phonerevive.app.capability.NetworkGuardCapability(sat))
+        if (Capability.DOOR_CONTACT in caps) add(de.phonerevive.app.capability.DoorContactCapability(sat))
         if (Capability.SCREEN_CONTROL in caps || Capability.DASHBOARD in caps) add(DisplayCapability(sat, Capability.DASHBOARD in caps))
         if (Capability.SENSORS in caps) add(SensorsCapability(sat))
         if (Capability.MEDIA in caps || Capability.ASSIST in caps) add(MediaCapability(sat, espHome != null))
@@ -115,6 +117,12 @@ class Satellite(private val ctx: Context, val config: Config) {
         if (Capability.ASSIST in caps) espHome?.let { add(AssistCapability(sat, it, de.phonerevive.app.voice.WakeWords.create(ctx))) }
         if (Capability.BLE_PROXY in caps) espHome?.let { add(BleProxyCapability(sat, it)) }
         if (Capability.IR in caps) add(IrCapability(sat))
+        val buttons = Capability.BUTTONS in caps
+        val popups = Capability.POPUP in caps
+        if (buttons || popups) add(de.phonerevive.app.capability.InteractionCapability(sat, buttons, popups))
+        if (Capability.NFC in caps) add(de.phonerevive.app.capability.NfcCapability(sat))
+        if (Capability.SMS in caps) add(de.phonerevive.app.capability.SmsCapability(sat))
+        if (Capability.INTERCOM in caps) add(de.phonerevive.app.capability.IntercomCapability(sat))
         if (ctx.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_FLASH)) add(FlashlightCapability(sat))
 
         for (c in capabilities) {
