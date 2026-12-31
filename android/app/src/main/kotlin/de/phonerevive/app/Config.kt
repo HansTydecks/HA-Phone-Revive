@@ -33,6 +33,11 @@ class Config(context: Context) {
         get() = store.getString("device.friendly", "${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}")
         set(v) = store.putString("device.friendly", v.trim())
 
+    /** Adresse von Home Assistant (vom Wizard gefunden), z. B. http://192.168.1.10:8123 */
+    var haUrl: String
+        get() = store.getString("ha.url", "")
+        set(v) = store.putString("ha.url", v.trim().trimEnd('/'))
+
     var area: String
         get() = store.getString("device.area", "")
         set(v) = store.putString("device.area", v.trim())
@@ -120,6 +125,11 @@ class Config(context: Context) {
         get() = store.getString("boinc.rpc_password", "").ifEmpty { randomToken(16).also { store.putString("boinc.rpc_password", it) } }
         private set(v) = store.putString("boinc.rpc_password", v)
 
+    /** HTTP-Proxy für BOINC ("host:port"), z. B. ein Squid-Add-on auf HA, das nur die Projekt-Server erlaubt. */
+    var boincProxy: String
+        get() = store.getString("boinc.proxy", "")
+        set(v) = store.putString("boinc.proxy", v.trim())
+
     /** Stabile Pseudo-MAC (lokal verwaltet). HA nutzt sie als eindeutige Geräte-ID. */
     val pseudoMac: String
         get() = store.getString("device.mac", "").ifEmpty { randomMac().also { store.putString("device.mac", it) } }
@@ -128,10 +138,14 @@ class Config(context: Context) {
         get() = store.getString("device.bt_mac", "").ifEmpty { randomMac().also { store.putString("device.bt_mac", it) } }
 
     companion object {
-        const val DEFAULT_UPDATE_URL = "https://api.github.com/repos/HansTydecks/HA-Phone-Revive/releases/latest"
+        /** Kein Standard aus dem Internet: Die Geräte hängen nur im Heimnetz. HA stellt die APK bereit
+         *  (z. B. http://homeassistant.local:8123/local/phone_revive/update.json, siehe docs/UPDATES.md). */
+        const val DEFAULT_UPDATE_URL = ""
 
         fun sanitizeNode(s: String): String {
-            val clean = s.lowercase(Locale.ROOT).map { if (it in 'a'..'z' || it in '0'..'9') it else '-' }.joinToString("")
+            val translit = s.lowercase(Locale.ROOT).replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
+            val norm = java.text.Normalizer.normalize(translit, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+            val clean = norm.map { if (it in 'a'..'z' || it in '0'..'9') it else '-' }.joinToString("")
                 .replace(Regex("-+"), "-").trim('-')
             return clean.take(31).ifEmpty { "phone-revive" }
         }

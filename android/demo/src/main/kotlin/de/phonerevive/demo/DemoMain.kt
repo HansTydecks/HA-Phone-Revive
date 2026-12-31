@@ -29,6 +29,28 @@ fun main(args: Array<String>) {
     val psk = arg("--psk")?.let { Base64.getDecoder().decode(it) }
     val mqtt = arg("--mqtt")
 
+    // Einrichtungs-Modus wie im Wizard: Gerät mit HA-Benutzer selbst in HA einbinden
+    arg("--ha-setup")?.let { url ->
+        val c = de.phonerevive.core.ha.HaSetupClient(url)
+        println("PROBE ${c.probe()}")
+        try {
+            c.login(arg("--ha-user") ?: "", arg("--ha-pass") ?: "")
+            println("LOGIN ok")
+            val r = c.addEspHome(arg("--setup-host") ?: "127.0.0.1", arg("--setup-port")?.toInt() ?: 6053, arg("--psk") ?: "", arg("--name") ?: "Demo")
+            println("SETUP ${r.ok} ${r.entryId} ${r.message}")
+            val ents = c.entities()
+            println("ENTITIES ${ents.size}")
+            de.phonerevive.core.ha.HaSetupClient.plugCandidates(ents, listOf("demo")).take(3).forEach { println("PLUG ${it.entityId}") }
+            de.phonerevive.core.ha.HaSetupClient.powerCandidates(ents).take(3).forEach { println("POWER ${it.entityId}") }
+        } catch (e: java.io.IOException) {
+            println("ERROR ${e.message}")
+        } finally {
+            c.logout()
+            println("LOGOUT")
+        }
+        return
+    }
+
     val registry = EntityRegistry()
     registry.register(EntitySpec("battery_level", "Akkustand", EntityKind.SENSOR, unit = "%", deviceClass = "battery", stateClass = de.phonerevive.core.entity.StateClass.MEASUREMENT), 55f)
     registry.register(EntitySpec("charge_request", "Ladewunsch", EntityKind.BINARY_SENSOR, deviceClass = "battery_charging"), false)
@@ -42,6 +64,10 @@ fun main(args: Array<String>) {
     registry.register(EntitySpec("profile", "Profil", EntityKind.SELECT, options = listOf("wall_panel", "camera")), "wall_panel") { c ->
         if (c is Command.SetText) registry.update("profile", c.value)
     }
+    registry.register(EntitySpec("update_url", "Update-Quelle", EntityKind.TEXT, textMaxLength = 255), "") { c ->
+        if (c is Command.SetText) registry.update("update_url", c.value)
+    }
+    registry.register(EntitySpec("internet_reachable", "Internet erreichbar", EntityKind.BINARY_SENSOR, deviceClass = "problem"), false)
     registry.register(EntitySpec("say", "Sprachausgabe", EntityKind.TEXT), "") { c ->
         if (c is Command.SetText) registry.update("say", c.value)
     }

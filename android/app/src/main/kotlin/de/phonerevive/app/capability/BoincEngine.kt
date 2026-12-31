@@ -21,6 +21,7 @@ class BoincEngine(private val ctx: Context, private val config: Config) : Comput
     private var process: Process? = null
     private var rpc: BoincRpcClient? = null
     private var lastCpu = -1
+    private var appliedProxy: String? = null
 
     override val available: Boolean
         get() = binary.exists()
@@ -47,6 +48,8 @@ class BoincEngine(private val ctx: Context, private val config: Config) : Comput
             rpc!!.setRunMode("never")
             rpc!!.setNetworkMode("auto")
             lastCpu = -1
+            appliedProxy = null
+            applyProxy()
             return true
         } catch (e: Exception) {
             Log.w("Boinc", "Start fehlgeschlagen: $e")
@@ -76,8 +79,17 @@ class BoincEngine(private val ctx: Context, private val config: Config) : Comput
         val r = rpc ?: return
         try {
             if (cpuPercent != lastCpu) { r.setCpuPercent(cpuPercent); lastCpu = cpuPercent }
+            applyProxy()
             r.setRunMode("always")
         } catch (e: Exception) { Log.w("Boinc", "run: $e"); rpc = null }
+    }
+
+    /** Ohne Internet braucht BOINC einen Proxy im Heimnetz; Änderungen aus HA gelten sofort. */
+    private fun applyProxy() {
+        val p = config.boincProxy
+        if (p == appliedProxy) return
+        runCatching { rpc?.setProxy(p); appliedProxy = p; Log.i("Boinc", if (p.isEmpty()) "Kein Proxy" else "Proxy: $p") }
+            .onFailure { Log.w("Boinc", "Proxy setzen fehlgeschlagen: $it") }
     }
 
     @Synchronized

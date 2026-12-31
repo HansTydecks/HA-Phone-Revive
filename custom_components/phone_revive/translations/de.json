@@ -14,13 +14,48 @@
     "update_all": {
       "name": "Alle Geräte aktualisieren",
       "description": "Installiert das App-Update auf allen Geräten, für die eines verfügbar ist.",
-      "fields": {"force": {"name": "Erzwingen", "description": "Update-Taste auf allen Geräten drücken, auch ohne bekanntes Update."}}
+      "fields": {
+        "force": {
+          "name": "Erzwingen",
+          "description": "Update-Taste auf allen Geräten drücken, auch ohne bekanntes Update."
+        }
+      }
     },
-    "restart_all": {"name": "Alle Apps neu starten", "description": "Startet die Phone-Revive-App auf allen Geräten neu."},
+    "restart_all": {
+      "name": "Alle Apps neu starten",
+      "description": "Startet die Phone-Revive-App auf allen Geräten neu."
+    },
     "set_compute_allowed": {
       "name": "Rechnen erlauben",
       "description": "Schaltet „Rechnen erlaubt“ auf allen Geräten ein oder aus.",
-      "fields": {"allowed": {"name": "Erlaubt", "description": "BOINC-Rechnen erlauben."}}
+      "fields": {
+        "allowed": {
+          "name": "Erlaubt",
+          "description": "BOINC-Rechnen erlauben."
+        }
+      }
+    },
+    "publish_update": {
+      "name": "Update im Heimnetz bereitstellen",
+      "description": "Kopiert eine APK aus dem HA-Konfigurationsordner nach /config/www/phone_revive, schreibt update.json und stellt die Update-Quelle aller Geräte darauf um. Die Geräte brauchen kein Internet.",
+      "fields": {
+        "apk": {
+          "name": "APK",
+          "description": "Pfad der APK, relativ zum Konfigurationsordner oder absolut."
+        },
+        "version": {
+          "name": "Version",
+          "description": "Version der APK (leer: aus dem Dateinamen)."
+        },
+        "base_url": {
+          "name": "HA-Adresse",
+          "description": "Adresse von HA, wie die Geräte sie erreichen (leer: interne URL)."
+        },
+        "install": {
+          "name": "Gleich installieren",
+          "description": "Nach dem Bereitstellen auf allen Geräten installieren."
+        }
+      }
     }
   }
 }

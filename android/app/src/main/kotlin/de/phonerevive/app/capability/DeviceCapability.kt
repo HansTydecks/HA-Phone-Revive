@@ -61,9 +61,20 @@ class DeviceCapability(sat: SatelliteContext) : AppCapability(sat) {
         registry.register(EntitySpec("update_install", "Update installieren", EntityKind.BUTTON, deviceClass = "update", category = EntityCategory.CONFIG)) { c ->
             if (c is Command.Press) Thread { installUpdate() }.start()
         }
-        registry.register(EntitySpec("update_url", "Update-Quelle", EntityKind.TEXT, icon = "mdi:github", category = EntityCategory.CONFIG), sat.config.updateUrl) { c ->
-            if (c is Command.SetText) { sat.config.updateUrl = c.value.ifBlank { de.phonerevive.app.Config.DEFAULT_UPDATE_URL }; registry.update("update_url", sat.config.updateUrl) }
+        registry.register(EntitySpec("update_url", "Update-Quelle (URL im Heimnetz)", EntityKind.TEXT, icon = "mdi:update", category = EntityCategory.CONFIG, textMaxLength = 255), sat.config.updateUrl) { c ->
+            if (c is Command.SetText) { sat.config.updateUrl = c.value.trim(); registry.update("update_url", sat.config.updateUrl); Thread { checkUpdate() }.start() }
         }
+        // HA kann ein Update auch direkt anstoßen: Aktion mit APK-Adresse im Heimnetz
+        registry.registerAction(de.phonerevive.core.entity.DeviceAction("update_installieren", listOf(
+            de.phonerevive.core.entity.ActionArg("apk_url", de.phonerevive.core.entity.ArgType.STRING),
+            de.phonerevive.core.entity.ActionArg("version", de.phonerevive.core.entity.ArgType.STRING),
+        )) { a ->
+            val url = (a["apk_url"] as? String).orEmpty().trim()
+            if (url.isNotEmpty()) Thread {
+                val r = UpdateManager.Release((a["version"] as? String).orEmpty().ifEmpty { "999" }, url, "")
+                runCatching { Log.i("Update", updater.install(r)) }.onFailure { Log.w("Update", "Installation fehlgeschlagen: $it") }
+            }.start()
+        })
         Thread { checkUpdate() }.start()
     }
 

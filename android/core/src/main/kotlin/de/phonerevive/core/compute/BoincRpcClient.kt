@@ -84,6 +84,16 @@ class BoincRpcClient(
     /** "always", "never" oder "auto". */
     fun setRunMode(mode: String) { request("<set_run_mode>\n<$mode/>\n<duration>0</duration>\n</set_run_mode>") }
 
+    /** HTTP-Proxy für die Projekt-Server setzen ("" schaltet ihn ab). */
+    fun setProxy(hostPort: String) {
+        val host = hostPort.substringBeforeLast(':').trim()
+        val port = hostPort.substringAfterLast(':', "3128").trim().toIntOrNull() ?: 3128
+        val use = if (host.isNotEmpty()) "<use_http_proxy/>\n" else ""
+        request("<set_proxy_settings>\n<proxy_info>\n$use<http_server_name>${escape(host)}</http_server_name>\n" +
+            "<http_server_port>$port</http_server_port>\n<http_user_name></http_user_name>\n<http_user_passwd></http_user_passwd>\n" +
+            "<no_proxy></no_proxy>\n</proxy_info>\n</set_proxy_settings>")
+    }
+
     fun setNetworkMode(mode: String) { request("<set_network_mode>\n<$mode/>\n<duration>0</duration>\n</set_network_mode>") }
 
     /** Begrenzt die genutzten Kerne. Alle sonstigen Sperren übernimmt die App selbst. */

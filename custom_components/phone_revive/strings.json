@@ -14,13 +14,48 @@
     "update_all": {
       "name": "Update all devices",
       "description": "Installs the app update on every device that has one available.",
-      "fields": {"force": {"name": "Force", "description": "Press the update button on all devices, even without a known update."}}
+      "fields": {
+        "force": {
+          "name": "Force",
+          "description": "Press the update button on all devices, even without a known update."
+        }
+      }
     },
-    "restart_all": {"name": "Restart all apps", "description": "Restarts the Phone Revive app on every device."},
+    "restart_all": {
+      "name": "Restart all apps",
+      "description": "Restarts the Phone Revive app on every device."
+    },
     "set_compute_allowed": {
       "name": "Allow computing",
       "description": "Turns 'compute allowed' on or off on every device.",
-      "fields": {"allowed": {"name": "Allowed", "description": "Allow BOINC computing."}}
+      "fields": {
+        "allowed": {
+          "name": "Allowed",
+          "description": "Allow BOINC computing."
+        }
+      }
+    },
+    "publish_update": {
+      "name": "Publish update in home network",
+      "description": "Copies an APK from the HA config folder to /config/www/phone_revive, writes update.json and points every device's update source to it. Devices need no internet.",
+      "fields": {
+        "apk": {
+          "name": "APK",
+          "description": "Path of the APK, relative to the config folder or absolute."
+        },
+        "version": {
+          "name": "Version",
+          "description": "Version of the APK (taken from the file name if empty)."
+        },
+        "base_url": {
+          "name": "HA address",
+          "description": "Address of HA as the devices reach it (internal URL if empty)."
+        },
+        "install": {
+          "name": "Install now",
+          "description": "Install on all devices right after publishing."
+        }
+      }
     }
   }
 }

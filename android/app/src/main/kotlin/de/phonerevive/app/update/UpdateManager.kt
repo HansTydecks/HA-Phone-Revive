@@ -15,8 +15,11 @@ import de.phonerevive.core.util.Log
 import java.io.File
 
 /**
- * Updates aus der Ferne: prüft GitHub Releases (oder eine eigene URL mit gleichem JSON-Format),
- * lädt die APK und installiert sie. Als Device Owner still, sonst mit Bestätigungsdialog.
+ * Updates aus dem Heimnetz: Die Update-Quelle ist eine JSON-Datei, die HA ausliefert
+ * (`/config/www/phone_revive/update.json` → `http://<ha>:8123/local/phone_revive/update.json`):
+ * `{"version": "1.2.0", "apk": "phone-revive-1.2.0.apk", "notes": "…"}` (apk relativ oder absolut).
+ * Das Format von GitHub Releases wird ebenfalls verstanden. Ohne Quelle wird nichts geprüft.
+ * Installation als Device Owner still, sonst mit Bestätigungsdialog.
  */
 class UpdateManager(private val ctx: Context, private val config: Config) {
     data class Release(val version: String, val apkUrl: String, val notes: String)
@@ -25,12 +28,37 @@ class UpdateManager(private val ctx: Context, private val config: Config) {
         private set
 
     fun check(): Release? {
-        val json = Json.parseObject(Http.getString(config.updateUrl, mapOf("Accept" to "application/vnd.github+json")))
-        val tag = (json["tag_name"] as? String)?.removePrefix("v") ?: return null
-        @Suppress("UNCHECKED_CAST")
-        val assets = json["assets"] as? List<Map<String, Any?>> ?: emptyList()
-        val apk = assets.firstOrNull { (it["name"] as? String)?.endsWith(".apk") == true }?.get("browser_download_url") as? String ?: return null
-        return Release(tag, apk, (json["body"] as? String ?: "").take(200)).also { latest = it }
+        val url = config.updateUrl.trim()
+        if (url.isEmpty()) return null
+        return parse(url, Http.getString(url, mapOf("Accept" to "application/json")))?.also { latest = it }
+    }
+
+    companion object {
+        /** Liest die Update-Beschreibung: eigenes Format oder GitHub Releases. */
+        fun parse(sourceUrl: String, body: String): Release? {
+            val json = Json.parseObject(body)
+            (json["version"] as? String)?.let { v ->
+                val apk = json["apk"] as? String ?: json["apk_url"] as? String ?: return null
+                return Release(v.removePrefix("v"), resolve(sourceUrl, apk), (json["notes"] as? String ?: "").take(200))
+            }
+            val tag = (json["tag_name"] as? String)?.removePrefix("v") ?: return null
+            @Suppress("UNCHECKED_CAST")
+            val assets = json["assets"] as? List<Map<String, Any?>> ?: emptyList()
+            val apk = assets.firstOrNull { (it["name"] as? String)?.endsWith(".apk") == true }?.get("browser_download_url") as? String ?: return null
+            return Release(tag, apk, (json["body"] as? String ?: "").take(200))
+        }
+
+        fun resolve(base: String, ref: String): String = runCatching { java.net.URL(java.net.URL(base), ref).toString() }.getOrDefault(ref)
+
+        fun compareVersions(a: String, b: String): Int {
+            val pa = a.split('.', '-').map { it.toIntOrNull() ?: 0 }
+            val pb = b.split('.', '-').map { it.toIntOrNull() ?: 0 }
+            for (i in 0 until maxOf(pa.size, pb.size)) {
+                val d = pa.getOrElse(i) { 0 } - pb.getOrElse(i) { 0 }
+                if (d != 0) return d
+            }
+            return 0
+        }
     }
 
     fun isNewer(r: Release): Boolean = compareVersions(r.version, BuildConfig.VERSION_NAME) > 0
@@ -69,15 +97,4 @@ class UpdateManager(private val ctx: Context, private val config: Config) {
         return "Installationsdialog geöffnet (Bestätigung am Gerät nötig)"
     }
 
-    companion object {
-        fun compareVersions(a: String, b: String): Int {
-            val pa = a.split('.', '-').map { it.toIntOrNull() ?: 0 }
-            val pb = b.split('.', '-').map { it.toIntOrNull() ?: 0 }
-            for (i in 0 until maxOf(pa.size, pb.size)) {
-                val d = pa.getOrElse(i) { 0 } - pb.getOrElse(i) { 0 }
-                if (d != 0) return d
-            }
-            return 0
-        }
-    }
 }

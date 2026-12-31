@@ -16,6 +16,11 @@ import java.io.File
  */
 class DebugReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        if (intent.action == "de.phonerevive.debug.STATUS") {
+            val sat = SatelliteService.current
+            Log.i("Debug", "STATUS current=${sat != null} " + (sat?.statusLine() ?: "-") + " clients=${sat?.espHome?.clientCount}")
+            return
+        }
         val name = intent.getStringExtra("file") ?: return
         val f = File(ctx.filesDir, File(name).name)
         if (!f.isFile) { Log.w("Debug", "Datei fehlt: $f"); return }

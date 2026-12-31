@@ -43,6 +43,9 @@ SENSORS: dict[str, tuple[str, str, Callable[[HomeAssistant, FleetDevice], bool]]
     "charging_wanted": ("Geräte mit Ladewunsch", "mdi:power-plug-battery", lambda h, d: _state(h, d.entities.get("charge_request")) == "on"),
     "warnings": ("Geräte mit Akku-Warnung", "mdi:battery-alert", lambda h, d: (_state(h, d.entities.get("charge_warning")) or "") not in ("", *UNAVAILABLE)),
     "updates": ("Geräte mit Update", "mdi:update", lambda h, d: _state(h, d.entities.get("update_available")) == "on"),
+    # Sicherheit: Die Geräte sollen nur im Heimnetz hängen
+    "internet": ("Geräte mit Internet-Zugang", "mdi:web-off",
+                 lambda h, d: _state(h, d.entities.get("internet_reachable")) == "on" or _state(h, d.entities.get("mobile_data")) == "on"),
 }
 
 

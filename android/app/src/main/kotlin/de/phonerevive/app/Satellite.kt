@@ -96,6 +96,10 @@ class Satellite(private val ctx: Context, val config: Config) {
                 it.cameraActive = { sat.camera?.active == true }
                 it.registerEntities()
             }
+            registry.register(de.phonerevive.core.entity.EntitySpec("compute_proxy", "Rechnen: Proxy (host:port)", de.phonerevive.core.entity.EntityKind.TEXT,
+                category = de.phonerevive.core.entity.EntityCategory.CONFIG, icon = "mdi:server-network", textMaxLength = 128), config.boincProxy) { c ->
+                if (c is de.phonerevive.core.entity.Command.SetText) { config.boincProxy = c.value; registry.update("compute_proxy", config.boincProxy) }
+            }
         }
         add(BatteryCapability(sat, compute))
         add(DeviceCapability(sat))

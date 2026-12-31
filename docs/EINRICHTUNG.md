@@ -144,9 +144,21 @@ Mit gesetztem „Stream-Token“ (Entity am Gerät) ist der Stream nur noch mit 
 
 ## 9. Updates
 
-Die App prüft alle 6 Stunden die GitHub-Releases („Update verfügbar“). „Update installieren“
-lädt die APK; als Device Owner wird still installiert, sonst erscheint der Android-Dialog.
-Eigene Quelle: Entity „Update-Quelle“ auf eine URL mit gleichem JSON-Format wie die GitHub-API.
+Die Geräte haben keinen Internet-Zugang, deshalb liefert **Home Assistant** die Updates aus:
+
+1. Neue APK (aus den GitHub-Releases, auf dem eigenen Rechner geladen) in den HA-Konfigurationsordner
+   legen, z. B. `/config/phone_revive/phonerevive-1.2.0.apk`.
+2. Aktion **„Phone Revive: Update im Heimnetz bereitstellen“** (`phone_revive.publish_update`) mit
+   `apk: phone_revive/phonerevive-1.2.0.apk` ausführen. Sie kopiert die APK nach
+   `/config/www/phone_revive/`, schreibt `update.json` und setzt die „Update-Quelle“ aller Geräte auf
+   `http://<ha>:8123/local/phone_revive/update.json`. Mit `install: true` wird gleich installiert.
+3. Die Geräte prüfen alle 6 Stunden („Update verfügbar“); „Update installieren“ bzw.
+   `phone_revive.update_all` installiert. Als Device Owner still, sonst mit Android-Dialog.
+
+Ohne die Integration geht es auch von Hand: `update.json` mit
+`{"version": "1.2.0", "apk": "phonerevive-1.2.0.apk"}` neben die APK nach `/config/www/phone_revive/`
+legen und die Entity „Update-Quelle“ setzen. Einzelne Geräte lassen sich auch über die Aktion
+`esphome.<gerät>_update_installieren` mit `apk_url` aktualisieren. Ohne Update-Quelle prüft die App nichts.
 
 ## 10. Fehlersuche
 

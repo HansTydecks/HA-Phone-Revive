@@ -94,8 +94,11 @@ class EspHomeApiServer(
             while (running) {
                 try {
                     val s = ss.accept()
+                    // Während stop() angenommen: sofort schließen, sonst bliebe eine verwaiste Verbindung offen
+                    if (!running) { runCatching { s.close() }; break }
                     val c = Connection(s)
                     connections.add(c)
+                    if (!running) { c.close(); connections.remove(c); break }
                     Thread(c, "esphome-conn-${s.inetAddress.hostAddress}").apply { isDaemon = true }.start()
                 } catch (e: IOException) {
                     if (running) Log.w(TAG, "Accept fehlgeschlagen: ${e.message}")
@@ -109,9 +112,10 @@ class EspHomeApiServer(
         running = false
         registry.removeListener(stateListener)
         registry.removeStructureListener(structureListener)
+        // Erst nicht mehr annehmen, dann trennen: HA verbindet sich sofort neu und darf nicht beim alten Server landen
+        runCatching { serverSocket?.close() }
         connections.forEach { it.close() }
         connections.clear()
-        runCatching { serverSocket?.close() }
         bleScanner?.stop()
     }
 

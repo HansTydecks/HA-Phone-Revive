@@ -11,3 +11,22 @@ set_compute_allowed:
       required: true
       selector:
         boolean: {}
+publish_update:
+  fields:
+    apk:
+      required: true
+      example: phone_revive/phonerevive-1.2.0.apk
+      selector:
+        text: {}
+    version:
+      example: "1.2.0"
+      selector:
+        text: {}
+    base_url:
+      example: http://192.168.1.10:8123
+      selector:
+        text: {}
+    install:
+      default: false
+      selector:
+        boolean: {}
