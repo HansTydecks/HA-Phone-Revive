@@ -103,7 +103,10 @@ private fun enableVoice(registry: EntityRegistry, server: EspHomeApiServer) {
     registry.register(EntitySpec("assist_response", "Antwort", EntityKind.TEXT_SENSOR), "")
     registry.register(EntitySpec("assist_tts_url", "Antwort-Audio", EntityKind.TEXT_SENSOR), "")
     registry.register(EntitySpec("announce_text", "Durchsage", EntityKind.TEXT_SENSOR), "")
+    registry.register(EntitySpec("timers", "Timer", EntityKind.TEXT_SENSOR), "keine")
     val events = ArrayList<Int>()
+    var continueConversation = false
+    var conversationId = ""
     server.voiceAssistantEnabled = true
     server.voiceHandler = object : de.phonerevive.core.esphome.VoiceSatelliteHandler {
         override fun onPipelineStarted() {
@@ -118,10 +121,21 @@ private fun enableVoice(registry: EntityRegistry, server: EspHomeApiServer) {
             synchronized(events) { events += type; registry.update("voice_events", events.joinToString(",")) }
             when (type) {
                 de.phonerevive.core.esphome.VoiceEvent.STT_END -> registry.update("assist_text", data["text"] ?: "")
-                de.phonerevive.core.esphome.VoiceEvent.INTENT_END -> registry.update("assist_response", data["conversation_id"]?.let { "ok" } ?: "ok")
+                de.phonerevive.core.esphome.VoiceEvent.INTENT_END -> {
+                    continueConversation = data["continue_conversation"] == "1"
+                    conversationId = data["conversation_id"] ?: ""
+                }
+                // Wie in der App: nach einer Rückfrage sofort wieder zuhören
+                de.phonerevive.core.esphome.VoiceEvent.RUN_END -> if (continueConversation) {
+                    continueConversation = false
+                    Thread { Thread.sleep(300); server.startVoicePipeline(conversationId) }.start()
+                }
                 de.phonerevive.core.esphome.VoiceEvent.TTS_START -> registry.update("assist_response", data["text"] ?: data["tts_input"] ?: "")
                 de.phonerevive.core.esphome.VoiceEvent.TTS_END -> registry.update("assist_tts_url", data["url"] ?: "")
             }
+        }
+        override fun onTimerEvent(event: de.phonerevive.core.esphome.TimerEvent) {
+            registry.update("timers", "${event.type}|${event.name}|${event.secondsLeft}")
         }
         override fun onAnnounce(mediaUrl: String, text: String, preannounceUrl: String, startConversation: Boolean) {
             registry.update("announce_text", "$text|$mediaUrl")

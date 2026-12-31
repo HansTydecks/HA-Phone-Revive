@@ -7,6 +7,7 @@ import android.os.Build
 import android.util.Base64
 import de.phonerevive.app.capability.AppCapability
 import de.phonerevive.app.capability.AssistCapability
+import de.phonerevive.app.capability.SoundEventsCapability
 import de.phonerevive.app.capability.BatteryCapability
 import de.phonerevive.app.capability.BleProxyCapability
 import de.phonerevive.app.capability.BoincEngine
@@ -101,9 +102,17 @@ class Satellite(private val ctx: Context, val config: Config) {
         if (Capability.SCREEN_CONTROL in caps || Capability.DASHBOARD in caps) add(DisplayCapability(sat, Capability.DASHBOARD in caps))
         if (Capability.SENSORS in caps) add(SensorsCapability(sat))
         if (Capability.MEDIA in caps || Capability.ASSIST in caps) add(MediaCapability(sat, espHome != null))
-        if (Capability.CAMERA in caps) add(CameraCapability(sat, Capability.MOTION in caps).also { sat.camera = it })
+        val vision = Capability.PRESENCE in caps || Capability.BARCODE in caps
+        if (Capability.CAMERA in caps || vision) {
+            // Gesichtserkennung braucht die Frontkamera (sofern nicht ausdrücklich anders gewählt)
+            if (Capability.PRESENCE in caps && config.store.getString("camera.facing", "") == "") config.store.putString("camera.facing", "front")
+            val cam = CameraCapability(sat, Capability.MOTION in caps).also { sat.camera = it }
+            add(cam)
+            if (vision) add(de.phonerevive.app.capability.VisionCapability(sat, cam, Capability.PRESENCE in caps, Capability.BARCODE in caps))
+        }
         if (Capability.SOUND_LEVEL in caps) add(SoundLevelCapability(sat))
-        if (Capability.ASSIST in caps) espHome?.let { add(AssistCapability(sat, it)) }
+        if (Capability.SOUND_EVENTS in caps) add(SoundEventsCapability(sat))
+        if (Capability.ASSIST in caps) espHome?.let { add(AssistCapability(sat, it, de.phonerevive.app.voice.WakeWords.create(ctx))) }
         if (Capability.BLE_PROXY in caps) espHome?.let { add(BleProxyCapability(sat, it)) }
         if (Capability.IR in caps) add(IrCapability(sat))
         if (ctx.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_FLASH)) add(FlashlightCapability(sat))

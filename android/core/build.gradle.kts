@@ -18,6 +18,8 @@ dependencies {
     // Leichtgewichtige Krypto-API (X25519, ChaCha20-Poly1305, SHA-256) für Noise
     api("org.bouncycastle:bcprov-jdk18on:1.83")
     api("org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5")
+    // Barcode/QR lesen (Apache-2.0, reines Java)
+    api("com.google.zxing:core:3.5.3")
     testImplementation("junit:junit:4.13.2")
 }
 

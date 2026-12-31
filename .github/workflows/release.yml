@@ -40,6 +40,11 @@ jobs:
           fi
       - name: BOINC-Client holen
         run: tools/fetch-boinc.sh
+      - name: TensorFlow Lite für Android 4.4 vorbereiten
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q clang lld
+          pip install --user patchelf
+          PATH="$HOME/.local/bin:$PATH" tools/fetch-tflite19.sh
       - name: APK bauen
         working-directory: android
         env:

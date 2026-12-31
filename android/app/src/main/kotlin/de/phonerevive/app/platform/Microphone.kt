@@ -15,7 +15,19 @@ object Microphone {
     fun interface Listener { fun onAudio(pcm: ByteArray, len: Int) }
 
     private val listeners = CopyOnWriteArrayList<Listener>()
+    /** Echo-, Rausch- und Pegelfilter von Android nutzen (falls das Gerät sie hat). */
+    @Volatile var useEffects = true
+    /** Software-Verstärkung für leise Mikrofone alter Geräte (1 = aus). */
+    @Volatile var gain = 1f
+    /** Welche Filter beim letzten Start aktiv waren (Diagnose). */
+    @Volatile var activeEffects = ""
+        private set
     @Volatile private var thread: Thread? = null
+    /** Nur für Tests (Debug-Build): ersetzt das Mikrofonsignal in Echtzeit durch diese Aufnahme. */
+    @Volatile private var injected: ByteArray? = null
+    private var injectedPos = 0
+
+    fun inject(pcm: ByteArray) { synchronized(this) { injectedPos = 0; injected = pcm } }
 
     @Synchronized
     fun add(l: Listener) {
@@ -40,23 +52,66 @@ object Microphone {
                 synchronized(this) { thread = null }
                 return@Thread
             }
+            val effects = if (useEffects) enableEffects(rec.audioSessionId) else emptyList()
+            activeEffects = effects.joinToString(", ") { it.first }.ifEmpty { "keine" }
             rec.startRecording()
             val buf = ByteArray(1024) // 32 ms
             try {
                 while (true) {
                     synchronized(this) { if (listeners.isEmpty()) { thread = null; return@Thread } }
+                    if (Thread.currentThread().isInterrupted) break
                     val n = rec.read(buf, 0, buf.size)
                     if (n <= 0) { Thread.sleep(20); continue }
+                    injected?.let { inj ->
+                        synchronized(this) {
+                            java.util.Arrays.fill(buf, 0, n, 0)
+                            val c = minOf(n, inj.size - injectedPos)
+                            if (c > 0) System.arraycopy(inj, injectedPos, buf, 0, c)
+                            injectedPos += n
+                            if (injectedPos >= inj.size) injected = null
+                        }
+                    }
+                    val g = gain
+                    if (g > 1.01f) applyGain(buf, n, g)
                     listeners.forEach { runCatching { it.onAudio(buf, n) } }
                 }
             } finally {
                 runCatching { rec.stop() }
+                effects.forEach { runCatching { it.second.release() } }
                 rec.release()
             }
+            // Neustart angefordert (restart()): mit neuen Einstellungen weiter aufnehmen
+            synchronized(this) { thread = null; if (listeners.isNotEmpty()) startThread() }
         }, "microphone")
         t.isDaemon = true
         thread = t
         t.start()
+    }
+
+    /** Echounterdrückung, Rauschfilter und automatische Verstärkung des Geräts einschalten (ab Android 4.1). */
+    private fun enableEffects(session: Int): List<Pair<String, android.media.audiofx.AudioEffect>> {
+        val out = ArrayList<Pair<String, android.media.audiofx.AudioEffect>>()
+        runCatching { if (android.media.audiofx.AcousticEchoCanceler.isAvailable()) android.media.audiofx.AcousticEchoCanceler.create(session)?.let { it.enabled = true; out += "Echo" to it } }
+        runCatching { if (android.media.audiofx.NoiseSuppressor.isAvailable()) android.media.audiofx.NoiseSuppressor.create(session)?.let { it.enabled = true; out += "Rauschen" to it } }
+        runCatching { if (android.media.audiofx.AutomaticGainControl.isAvailable()) android.media.audiofx.AutomaticGainControl.create(session)?.let { it.enabled = true; out += "Pegel" to it } }
+        return out
+    }
+
+    /** Neustart der Aufnahme, z. B. nachdem Filter oder Verstärkung geändert wurden. */
+    fun restart() {
+        val t = synchronized(this) { thread } ?: return
+        t.interrupt()
+    }
+
+    /** Verstärkt 16-Bit-PCM in place, mit Begrenzung statt Überlauf. */
+    fun applyGain(pcm: ByteArray, len: Int, g: Float) {
+        var i = 0
+        while (i + 1 < len) {
+            val s = ((pcm[i + 1].toInt() shl 8) or (pcm[i].toInt() and 0xFF)).toShort()
+            val v = (s * g).toInt().coerceIn(-32768, 32767)
+            pcm[i] = (v and 0xFF).toByte(); pcm[i + 1] = (v shr 8).toByte()
+            i += 2
+        }
     }
 
     /** Pegel in dBFS (0 = Vollaussteuerung, ca. -90 = Stille). */

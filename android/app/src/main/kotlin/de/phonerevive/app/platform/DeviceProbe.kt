@@ -41,6 +41,11 @@ object DeviceProbe {
             isDeviceOwner = isDeviceOwner(ctx),
             supportedAbis = abis(),
             webViewMajor = webViewMajor(ctx),
+            hasMagnetometer = sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD) != null,
+            hasNfc = pm.hasSystemFeature(PackageManager.FEATURE_NFC),
+            hasTelephony = pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY),
+            hasSpeaker = Build.VERSION.SDK_INT < 21 || pm.hasSystemFeature(PackageManager.FEATURE_AUDIO_OUTPUT),
+            cpuCores = Runtime.getRuntime().availableProcessors(),
         )
     }
 
@@ -89,6 +94,7 @@ object DeviceProbe {
         "Bluetooth LE: " + yn(f.hasBluetoothLe),
         "IR-Sender: " + yn(f.hasIrEmitter),
         "Lichtsensor: " + yn(f.hasLightSensor) + ", Annäherung: " + yn(f.hasProximitySensor) + ", Luftdruck: " + yn(f.hasPressureSensor),
+        "Magnetsensor: " + yn(f.hasMagnetometer) + ", NFC: " + yn(f.hasNfc) + ", SIM/Telefonie: " + yn(f.hasTelephony),
         "Root: " + yn(f.hasRoot),
         "Device Owner: " + yn(f.isDeviceOwner),
         "WebView: " + (if (f.webViewMajor > 0) "Chromium ${f.webViewMajor}" else "unbekannt") +

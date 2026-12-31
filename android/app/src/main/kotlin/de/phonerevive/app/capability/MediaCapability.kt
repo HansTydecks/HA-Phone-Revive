@@ -23,6 +23,9 @@ import java.util.Locale
 class MediaCapability(sat: SatelliteContext, private val withMediaPlayer: Boolean) : AppCapability(sat) {
     private val audio = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var player: MediaPlayer? = null
+    private var announcer: MediaPlayer? = null
+    private val duckReasons = HashSet<String>()
+    private var onAnnounceDone: (() -> Unit)? = null
     private var tts: TextToSpeech? = null
     @Volatile private var ttsReady = false
     @Volatile private var state = MediaState.IDLE
@@ -83,44 +86,84 @@ class MediaCapability(sat: SatelliteContext, private val withMediaPlayer: Boolea
     @Suppress("DEPRECATION")
     private fun applyMute() { audio.setStreamMute(AudioManager.STREAM_MUSIC, muted) }
 
-    /** Spielt eine URL ab. [done] wird nach dem Ende aufgerufen (auch bei Fehlern). */
+    /**
+     * Spielt eine URL ab. Durchsagen laufen über einen eigenen Player: Musik wird dafür leiser
+     * gestellt und läuft danach weiter. [done] wird nach dem Ende aufgerufen (auch bei Fehlern).
+     */
     fun play(url: String, announcement: Boolean, done: (() -> Unit)? = null) {
         sat.main.post {
-            releasePlayer()
-            onDone = done
+            if (announcement) {
+                releaseAnnouncer()
+                onAnnounceDone = done
+                duckFor("announce", true)
+            } else {
+                releasePlayer()
+                onDone = done
+            }
             try {
                 val mp = MediaPlayer()
                 @Suppress("DEPRECATION")
                 mp.setAudioStreamType(AudioManager.STREAM_MUSIC)
                 mp.setDataSource(url)
-                mp.setOnPreparedListener { it.start(); setState(if (announcement) MediaState.ANNOUNCING else MediaState.PLAYING) }
-                mp.setOnCompletionListener { finished() }
-                mp.setOnErrorListener { _, what, extra -> Log.w("Media", "Wiedergabefehler $what/$extra: $url"); finished(); true }
+                mp.setOnPreparedListener { it.start(); if (!announcement) setState(MediaState.PLAYING) else if (player == null) setState(MediaState.ANNOUNCING) }
+                mp.setOnCompletionListener { if (announcement) announceFinished() else finished() }
+                mp.setOnErrorListener { _, what, extra ->
+                    Log.w("Media", "Wiedergabefehler $what/$extra: $url")
+                    if (announcement) announceFinished() else finished(); true
+                }
                 mp.prepareAsync()
-                player = mp
+                if (announcement) announcer = mp else player = mp
             } catch (e: Exception) {
                 Log.w("Media", "Kann $url nicht abspielen: $e")
-                finished()
+                if (announcement) announceFinished() else finished()
             }
         }
     }
 
     private fun finished() {
         releasePlayer()
-        setState(MediaState.IDLE)
+        setState(if (announcer != null) MediaState.ANNOUNCING else MediaState.IDLE)
         val d = onDone; onDone = null
         d?.invoke()
+    }
+
+    private fun announceFinished() {
+        releaseAnnouncer()
+        duckFor("announce", false)
+        setState(if (player?.isPlayingSafe() == true) MediaState.PLAYING else MediaState.IDLE)
+        val d = onAnnounceDone; onAnnounceDone = null
+        d?.invoke()
+    }
+
+    private fun MediaPlayer.isPlayingSafe() = runCatching { isPlaying }.getOrDefault(false)
+
+    /**
+     * Musik leiser stellen, solange jemand spricht oder eine Durchsage läuft. Mehrere Gründe
+     * (Zuhören, Durchsage, Wecker) zählen getrennt; erst wenn keiner mehr gilt, wird es wieder laut.
+     */
+    fun duckFor(reason: String, on: Boolean) {
+        sat.main.post {
+            if (on) duckReasons += reason else duckReasons -= reason
+            val v = if (duckReasons.isEmpty()) 1f else 0.15f
+            runCatching { player?.setVolume(v, v) }
+        }
     }
 
     fun speak(text: String, done: (() -> Unit)? = null) {
         val t = tts
         if (t == null || !ttsReady) { Log.w("Media", "TTS nicht bereit"); done?.invoke(); return }
+        duckFor("tts", true)
         setState(MediaState.ANNOUNCING)
+        val end = {
+            duckFor("tts", false)
+            setState(if (player?.isPlayingSafe() == true) MediaState.PLAYING else MediaState.IDLE)
+            done?.invoke()
+        }
         t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String?) {}
-            override fun onDone(id: String?) { setState(MediaState.IDLE); done?.invoke() }
+            override fun onDone(id: String?) { end() }
             @Deprecated("Deprecated in Java")
-            override fun onError(id: String?) { setState(MediaState.IDLE); done?.invoke() }
+            override fun onError(id: String?) { end() }
         })
         if (Build.VERSION.SDK_INT >= 21) {
             t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "say")
@@ -130,12 +173,27 @@ class MediaCapability(sat: SatelliteContext, private val withMediaPlayer: Boolea
         }
     }
 
+    /** Stoppt alles (Musik, Durchsage, Sprachausgabe). */
     fun stopPlayback() {
         sat.main.post {
             tts?.stop()
             releasePlayer()
+            releaseAnnouncer()
+            duckReasons.clear()
             setState(MediaState.IDLE)
             onDone = null
+            onAnnounceDone = null
+        }
+    }
+
+    /** Stoppt nur Durchsage und Sprachausgabe, die Musik läuft weiter. */
+    fun stopAnnouncement() {
+        sat.main.post {
+            tts?.stop()
+            releaseAnnouncer()
+            duckFor("announce", false); duckFor("tts", false)
+            onAnnounceDone = null
+            setState(if (player?.isPlayingSafe() == true) MediaState.PLAYING else MediaState.IDLE)
         }
     }
 
@@ -144,7 +202,13 @@ class MediaCapability(sat: SatelliteContext, private val withMediaPlayer: Boolea
         player = null
     }
 
+    private fun releaseAnnouncer() {
+        announcer?.let { runCatching { it.stop() }; runCatching { it.release() } }
+        announcer = null
+    }
+
     val isPlaying: Boolean get() = state == MediaState.PLAYING || state == MediaState.ANNOUNCING
+    val isAnnouncing: Boolean get() = announcer != null || state == MediaState.ANNOUNCING
 
     private fun setState(s: MediaState) { state = s; publish() }
 

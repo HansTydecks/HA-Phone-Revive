@@ -96,4 +96,6 @@ dependencies {
     implementation(project(":core"))
     // Nur für Android 4.4: mehrere DEX-Dateien laden
     implementation("androidx.multidex:multidex:2.0.1")
+    // Wake-Word auf dem Gerät (microWakeWord-Modelle); 2.16.1 ist die letzte Version mit minSdk 19
+    implementation("org.tensorflow:tensorflow-lite:2.16.1")
 }

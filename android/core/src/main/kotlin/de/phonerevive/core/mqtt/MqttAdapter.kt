@@ -218,6 +218,12 @@ class MqttAdapter(
         return true
     }
 
+    override fun fireEvent(event: String, data: Map<String, String>): Boolean {
+        if (!link.isConnected) return false
+        link.publish("$base/ha_event", Json.write(mapOf("event" to event, "data" to data)).toByteArray(), false)
+        return true
+    }
+
     override fun subscribeState(entityId: String, attribute: String?, callback: (String) -> Unit) {
         val sub = Triple(entityId, attribute, callback)
         haSubscriptions.add(sub)

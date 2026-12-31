@@ -12,6 +12,16 @@ object KioskBus {
         fun onDisplayChanged() {}
         fun onAssistStateChanged(listening: Boolean) {}
         fun onToast(text: String) {}
+        /** Sprechblase: [role] = "user", "assistant", "listening" oder "clear". */
+        fun onConversation(role: String, text: String) {}
+        fun onTimersChanged() {}
+    }
+
+    /** Ein laufender Sprach-Timer, für die Anzeige im Kiosk. */
+    data class Timer(val id: String, val name: String, val totalSeconds: Int, val endsAt: Long, val active: Boolean,
+                     val pausedLeft: Int, val ringing: Boolean = false) {
+        fun secondsLeft(now: Long = System.currentTimeMillis()): Int =
+            if (ringing) 0 else if (!active) pausedLeft else maxOf(0, ((endsAt - now + 999) / 1000).toInt())
     }
 
     private val listeners = CopyOnWriteArrayList<Listener>()
@@ -29,6 +39,12 @@ object KioskBus {
     /** Wird vom Sprachassistenten gesetzt: Mikrofon-Taste im Kiosk. */
     @Volatile var startAssist: (() -> Unit)? = null
 
+    /** Laufende und klingelnde Timer, nach Ablaufzeit sortiert. */
+    @Volatile var timers: List<Timer> = emptyList()
+        private set
+    /** Wird vom Sprachassistenten gesetzt: Tippen auf einen klingelnden Timer stoppt ihn. */
+    @Volatile var dismissAlarm: (() -> Unit)? = null
+
     fun add(l: Listener) = listeners.add(l)
     fun remove(l: Listener) = listeners.remove(l)
 
@@ -44,6 +60,8 @@ object KioskBus {
     fun displayChanged() = post { it.onDisplayChanged() }
     fun assistState(listening: Boolean) = post { it.onAssistStateChanged(listening) }
     fun toast(text: String) = post { it.onToast(text) }
+    fun conversation(role: String, text: String = "") = post { it.onConversation(role, text) }
+    fun publishTimers(list: List<Timer>) { timers = list.sortedBy { it.endsAt }; post { it.onTimersChanged() } }
 
     fun touched() { lastInteraction = System.currentTimeMillis() }
     fun inUse(windowMs: Long = 60_000L) = System.currentTimeMillis() - lastInteraction < windowMs

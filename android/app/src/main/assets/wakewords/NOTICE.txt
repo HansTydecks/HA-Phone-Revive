@@ -1,0 +1,2 @@
+Wake-Word-Modelle von microWakeWord (Kevin Ahrendt), aus pymicro-wakeword 2.5.0
+https://github.com/OHF-Voice/pymicro-wakeword – Lizenz: Apache License 2.0

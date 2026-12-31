@@ -13,6 +13,15 @@ enum class Capability(val id: String, val label: String, val description: String
     BLE_PROXY("ble_proxy", "Bluetooth-Proxy", "Leitet BLE-Geräte an HA weiter (nur ESPHome)"),
     IR("ir", "Infrarot-Sender", "Fernbedienung über den IR-Sender (falls vorhanden)"),
     COMPUTE("compute", "PV-Rechnen", "Rechnet bei PV-Überschuss für BOINC"),
+    SOUND_EVENTS("sound_events", "Geräusch-Erkennung", "Rauchmelder, Glasbruch, Baby, Hund, Klingel … (alles auf dem Gerät)"),
+    PRESENCE("presence", "Anwesenheit", "Erkennt Gesichter vor dem Gerät, Bildschirm geht an"),
+    BARCODE("barcode", "Barcode-Scanner", "Strichcode/QR vor die Kamera halten, z. B. für die Einkaufsliste"),
+    DOOR_CONTACT("door_contact", "Türkontakt", "Magnetsensor als Tür-/Fensterkontakt (Magnet an die Tür)"),
+    NFC("nfc", "NFC-Tags", "NFC-Tags antippen, löst HA-Tag-Ereignisse aus"),
+    SMS("sms", "SMS-Gateway", "SMS senden und empfangen über die SIM-Karte (ohne mobile Daten)"),
+    INTERCOM("intercom", "Gegensprechen", "Sprachnachrichten von Raum zu Raum"),
+    POPUP("popup", "Popups und Türklingel", "Hinweise, Kamerabild und Knöpfe auf dem Display"),
+    BUTTONS("buttons", "Tasten und Gesten", "Lautstärketasten, Schütteln und Tippen als HA-Ereignisse"),
 }
 
 /** Einsatzzweck. Setzt die Startwerte der Fähigkeiten; alles bleibt später änderbar. */
@@ -72,13 +81,24 @@ data class DeviceFeatures(
     val supportedAbis: List<String>,
     /** Chromium-Hauptversion der WebView (0 = unbekannt). */
     val webViewMajor: Int,
+    val hasMagnetometer: Boolean = false,
+    val hasNfc: Boolean = false,
+    val hasTelephony: Boolean = false,
+    val hasSpeaker: Boolean = true,
+    val cpuCores: Int = 1,
 ) {
     /** Das HA-Frontend braucht eine halbwegs aktuelle WebView (Chromium ~ 90+). */
     val canRunHaFrontend: Boolean get() = webViewMajor >= 90
 
     fun supports(c: Capability): Boolean = when (c) {
         Capability.CAMERA, Capability.MOTION -> hasCamera
-        Capability.ASSIST, Capability.SOUND_LEVEL -> hasMicrophone
+        Capability.ASSIST, Capability.SOUND_LEVEL, Capability.SOUND_EVENTS -> hasMicrophone
+        Capability.INTERCOM -> hasMicrophone && hasSpeaker
+        Capability.PRESENCE -> hasFrontCamera
+        Capability.BARCODE -> hasCamera
+        Capability.DOOR_CONTACT -> hasMagnetometer
+        Capability.NFC -> hasNfc
+        Capability.SMS -> hasTelephony
         Capability.BLE_PROXY -> hasBluetoothLe
         Capability.IR -> hasIrEmitter
         Capability.SENSORS -> hasLightSensor || hasProximitySensor || hasPressureSensor || hasAccelerometer

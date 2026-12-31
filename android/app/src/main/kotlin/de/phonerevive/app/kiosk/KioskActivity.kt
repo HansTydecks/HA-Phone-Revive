@@ -52,6 +52,8 @@ class KioskActivity : Activity(), KioskBus.Listener {
     private var litePanel: LitePanel? = null
     private lateinit var dimOverlay: View
     private lateinit var micButton: TextView
+    private lateinit var conversation: ConversationOverlay
+    private lateinit var timerOverlay: TimerOverlay
     private val handler = Handler(Looper.getMainLooper())
     private var cornerTaps = 0
     private var lastCornerTap = 0L
@@ -81,8 +83,12 @@ class KioskActivity : Activity(), KioskBus.Listener {
             setOnClickListener { KioskBus.startAssist?.invoke() }
             visibility = View.GONE
         }
+        conversation = ConversationOverlay(this)
+        timerOverlay = TimerOverlay(this)
         setContentView(root)
         buildContent()
+        root.addView(conversation.view, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { bottomMargin = dp(88) })
+        root.addView(timerOverlay.view, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
         root.addView(micButton, FrameLayout.LayoutParams(dp(64), dp(64), Gravity.BOTTOM or Gravity.END).apply { setMargins(dp(16), dp(16), dp(16), dp(16)) })
         root.addView(dimOverlay, FrameLayout.LayoutParams(-1, -1))
         enterKioskMode()
@@ -246,11 +252,13 @@ class KioskActivity : Activity(), KioskBus.Listener {
         KioskBus.add(this)
         onScreenChanged()
         onAssistStateChanged(false)
+        onTimersChanged()
         webView?.onResume()
         hideSystemUi()
     }
 
     override fun onPause() {
+        timerOverlay.stop()
         KioskBus.activityVisible = false
         KioskBus.remove(this)
         webView?.onPause()
@@ -302,6 +310,10 @@ class KioskActivity : Activity(), KioskBus.Listener {
         micButton.visibility = if (KioskBus.assistEnabled && KioskBus.screenOn) View.VISIBLE else View.GONE
         (micButton.background as? GradientDrawable)?.setColor(if (listening) 0xEEF44336.toInt() else 0xCC03A9F4.toInt())
     }
+
+    override fun onConversation(role: String, text: String) = conversation.on(role, text)
+
+    override fun onTimersChanged() = timerOverlay.update()
 
     override fun onToast(text: String) {
         Toast.makeText(this, text, Toast.LENGTH_LONG).show()

@@ -43,6 +43,10 @@ class CameraCapability(sat: SatelliteContext, private val withMotion: Boolean) :
     @Volatile var active = false
         private set
 
+    /** Bildauswertungen (Gesicht, Barcode); laufen im Kamera-Thread und müssen schnell zurückkehren. */
+    fun interface FrameListener { fun onFrame(nv21: ByteArray, width: Int, height: Int, rotation: Int) }
+    val frameListeners = java.util.concurrent.CopyOnWriteArrayList<FrameListener>()
+
     @Volatile private var enabled = store.getBool("camera.enabled", true)
     @Volatile private var facing = store.getString("camera.facing", "back")
     @Volatile private var rotation = store.getInt("camera.rotation", 0)
@@ -193,6 +197,7 @@ class CameraCapability(sat: SatelliteContext, private val withMotion: Boolean) :
             frameLock.notifyAll()
         }
         if (withMotion && frameSeq % 3 == 0L) detectMotion(data)
+        for (l in frameListeners) runCatching { l.onFrame(data, width, height, rotation) }
         // Über MQTT gibt es kein Abruf-Protokoll: alle 10 s ein Bild schicken
         if (sat.config.useMqtt && System.currentTimeMillis() - lastMqttPush > 10_000) {
             lastMqttPush = System.currentTimeMillis()

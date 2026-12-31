@@ -114,6 +114,35 @@ async def main() -> int:
             check(f"Durchsage angekommen ({st('announce_text')})", ok)
         else:
             check(f"Durchsage abgespielt und vom Gerät als fertig gemeldet ({dt:.1f} s)", True)
+
+        # Rückfrage: ein Tastendruck, zwei Spracherkennungen (das Gerät hört nach der Frage von selbst wieder zu)
+        # Eigene Pipeline mit einem Agenten, der zurückfragt (wie ein LLM): Antwort endet mit „?“
+        r = await hass.config_entries.flow.async_init("fakeagent", context={"source": "user"})
+        await hass.async_block_till_done()
+        agent = next(e.entity_id for e in reg.entities.values() if e.platform == "fakeagent")
+        ask = await async_create_default_pipeline(hass, stt_engine_id="fakestt", tts_engine_id="demo", pipeline_name="Rückfrage")
+        ask = await hass.data[KEY_ASSIST_PIPELINE].pipeline_store.async_update_item(ask.id, {k: v for k, v in {**ask.to_json(), "conversation_engine": agent}.items() if k != "id"})
+        hass.data[KEY_ASSIST_PIPELINE].pipeline_store.async_set_preferred_item(ask.id)
+        runs = hass.data.get("fakestt_runs", 0)
+        hass.data["fakestt_queue"] = ["Frag mich was", "Das Testlicht"]
+        await hass.services.async_call("button", "press", {"entity_id": eid("assist_start")}, blocking=True)
+        ok = await wait_for(lambda: hass.data.get("fakestt_runs", 0) >= runs + 2, 90)
+        check(f"Rückfrage „{st('assist_response')}“: Gerät hört von selbst weiter ({hass.data.get('fakestt_runs', 0) - runs} Erkennungen)", ok)
+        await asyncio.sleep(3)
+
+        # Sprach-Timer: HA schickt Start und Ablauf an den Satelliten
+        from homeassistant.helpers import device_registry as dr, intent
+        dev = next(d for d in dr.async_get(hass).devices.values() if entry.entry_id in d.config_entries)
+        await intent.async_handle(hass, "test", intent.INTENT_START_TIMER, {"seconds": {"value": 4}, "name": {"value": "Nudeln"}},
+                                  device_id=dev.id, language="de")
+        ok = await wait_for(lambda: "Nudeln" in (st("timers") or ""), 20)
+        check(f"Timer angekommen ({st('timers')})", ok)
+        ok = await wait_for(lambda: "klingelt" in (st("timers") or "") or (st("timers") or "").startswith("3|"), 30)
+        check(f"Timer abgelaufen ({st('timers')})", ok)
+        if eid("alarm_stop"):
+            await hass.services.async_call("button", "press", {"entity_id": eid("alarm_stop")}, blocking=True)
+            ok = await wait_for(lambda: st("timers") == "keine", 20)
+            check(f"Klingeln gestoppt ({st('timers')})", ok)
     finally:
         await hass.async_stop()
         if proc:

@@ -37,4 +37,21 @@ interface VoiceSatelliteHandler {
     fun onEvent(type: Int, data: Map<String, String>)
     /** HA möchte eine Durchsage abspielen; danach [EspHomeApiServer.announceFinished] aufrufen. */
     fun onAnnounce(mediaUrl: String, text: String, preannounceUrl: String, startConversation: Boolean)
+    /** Ein Sprach-Timer wurde gestartet, geändert, abgebrochen oder ist abgelaufen. */
+    fun onTimerEvent(event: TimerEvent) {}
+    /** Wake-Words, die das Gerät selbst erkennen kann (Auswahl erscheint in HA). */
+    fun wakeWordConfig(): WakeWordConfig = WakeWordConfig(emptyList(), emptyList(), 0)
+    fun onSetActiveWakeWords(ids: List<String>) {}
 }
+
+data class TimerEvent(val type: Int, val id: String, val name: String, val totalSeconds: Int, val secondsLeft: Int, val active: Boolean) {
+    companion object {
+        const val STARTED = 0
+        const val UPDATED = 1
+        const val CANCELLED = 2
+        const val FINISHED = 3
+    }
+}
+
+data class WakeWord(val id: String, val phrase: String, val languages: List<String>)
+data class WakeWordConfig(val available: List<WakeWord>, val active: List<String>, val maxActive: Int)

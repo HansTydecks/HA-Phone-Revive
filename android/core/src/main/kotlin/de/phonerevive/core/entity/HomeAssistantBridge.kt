@@ -11,6 +11,12 @@ interface HomeAssistantBridge {
     /** Abonniert den Zustand einer HA-Entity (optional ein Attribut). */
     fun subscribeState(entityId: String, attribute: String? = null, callback: (String) -> Unit)
 
+    /**
+     * Löst ein HA-Ereignis mit Daten aus (z. B. "esphome.phone_revive_sound"). Braucht anders als
+     * [callAction] keine Freigabe „Aktionen erlauben“ in HA. Über MQTT landet es auf "<basis>/ha_event".
+     */
+    fun fireEvent(event: String, data: Map<String, String>): Boolean = false
+
     val connected: Boolean
 }
 
@@ -22,6 +28,9 @@ class CompositeBridge(private val bridges: List<HomeAssistantBridge>) : HomeAssi
     override fun subscribeState(entityId: String, attribute: String?, callback: (String) -> Unit) {
         bridges.forEach { it.subscribeState(entityId, attribute, callback) }
     }
+
+    override fun fireEvent(event: String, data: Map<String, String>): Boolean =
+        bridges.filter { it.connected }.map { it.fireEvent(event, data) }.any { it }
 
     override val connected: Boolean get() = bridges.any { it.connected }
 }

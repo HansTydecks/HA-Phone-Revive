@@ -122,12 +122,16 @@ class EspHomeApiServer(
     }
 
     /** Löst ein HA-Event aus (z. B. "esphome.phone_revive_tap"). */
-    fun fireHaEvent(event: String, data: Map<String, String>) {
+    fun fireHaEvent(event: String, data: Map<String, String>): Boolean {
         val w = ProtoWriter().string(1, event)
         data.forEach { (k, v) -> w.message(2, ProtoWriter().string(1, k).string(2, v)) }
         w.bool(5, true)
-        connections.filter { it.haServicesSubscribed }.forEach { it.send(Msg.HA_ACTION_REQUEST, w.toByteArray()) }
+        val targets = connections.filter { it.haServicesSubscribed }
+        targets.forEach { it.send(Msg.HA_ACTION_REQUEST, w.toByteArray()) }
+        return targets.isNotEmpty()
     }
+
+    override fun fireEvent(event: String, data: Map<String, String>): Boolean = fireHaEvent(event, data)
 
     override fun subscribeState(entityId: String, attribute: String?, callback: (String) -> Unit) {
         haStateSubscriptions.add(Triple(entityId, attribute, callback))
@@ -165,11 +169,12 @@ class EspHomeApiServer(
 
     /** Startet eine Sprach-Pipeline in HA. Gibt false zurück, wenn HA nicht als Satellit verbunden ist. */
     /** [useWakeWord]: HA erkennt das Wake-Word selbst (openWakeWord), das Gerät streamt dauerhaft. */
-    fun startVoicePipeline(conversationId: String = "", useWakeWord: Boolean = false): Boolean {
+    /** [wakeWordPhrase]: das Gerät hat das Wake-Word selbst erkannt (wird in HA angezeigt). */
+    fun startVoicePipeline(conversationId: String = "", useWakeWord: Boolean = false, wakeWordPhrase: String = ""): Boolean {
         val c = voiceTarget ?: return false
         val flags = 1 /* USE_VAD */ or (if (useWakeWord) 2 /* USE_WAKE_WORD */ else 0)
         c.send(Msg.VOICE_ASSISTANT_REQUEST, ProtoWriter().bool(1, true).string(2, conversationId)
-            .uint32(3, flags).toByteArray())
+            .uint32(3, flags).string(5, wakeWordPhrase).toByteArray())
         return true
     }
 
@@ -207,7 +212,8 @@ class EspHomeApiServer(
             w.string(18, id.bluetoothMac.ifEmpty { id.mac })
         }
         if (voiceAssistantEnabled) {
-            w.uint32(17, Features.VOICE_ASSISTANT or Features.VOICE_API_AUDIO or Features.VOICE_ANNOUNCE or Features.VOICE_START_CONVERSATION)
+            w.uint32(17, Features.VOICE_ASSISTANT or Features.VOICE_API_AUDIO or Features.VOICE_ANNOUNCE or
+                Features.VOICE_START_CONVERSATION or Features.VOICE_TIMERS)
         }
         return w.toByteArray()
     }
@@ -500,8 +506,21 @@ class EspHomeApiServer(
                 }
                 Msg.VOICE_ASSISTANT_AUDIO -> {} // TTS-Audio über die API wird nicht genutzt (TTS kommt als URL)
                 Msg.VOICE_ASSISTANT_ANNOUNCE_REQUEST -> voiceHandler?.onAnnounce(m.string(1), m.string(2), m.string(3), m.bool(4))
-                Msg.VOICE_ASSISTANT_CONFIGURATION_REQUEST -> send(Msg.VOICE_ASSISTANT_CONFIGURATION_RESPONSE, ProtoWriter().uint32(3, 0).toByteArray())
-                Msg.VOICE_ASSISTANT_SET_CONFIGURATION -> {}
+                Msg.VOICE_ASSISTANT_TIMER_EVENT -> voiceHandler?.onTimerEvent(
+                    TimerEvent(m.uint32(1), m.string(2), m.string(3), m.uint32(4), m.uint32(5), m.bool(6)))
+                Msg.VOICE_ASSISTANT_CONFIGURATION_REQUEST -> {
+                    val cfg = voiceHandler?.wakeWordConfig() ?: WakeWordConfig(emptyList(), emptyList(), 0)
+                    val w = ProtoWriter()
+                    cfg.available.forEach { ww ->
+                        val e = ProtoWriter().string(1, ww.id).string(2, ww.phrase)
+                        ww.languages.forEach { e.string(3, it, true) }
+                        w.message(1, e)
+                    }
+                    cfg.active.forEach { w.string(2, it, true) }
+                    w.uint32(3, cfg.maxActive)
+                    send(Msg.VOICE_ASSISTANT_CONFIGURATION_RESPONSE, w.toByteArray())
+                }
+                Msg.VOICE_ASSISTANT_SET_CONFIGURATION -> voiceHandler?.onSetActiveWakeWords(m.strings(1))
                 else -> Log.d(TAG, "Unbekannte Nachricht $type ignoriert")
             }
         }

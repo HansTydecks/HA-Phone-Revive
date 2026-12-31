@@ -1,4 +1,8 @@
-"""Legacy-STT-Plattform: zählt die Audio-Bytes und erkennt immer denselben Satz."""
+"""Legacy-STT-Plattform: zählt die Audio-Bytes und erkennt immer denselben Satz.
+
+Tests können in hass.data["fakestt_queue"] eine Liste von Sätzen hinterlegen, die nacheinander
+„erkannt“ werden; hass.data["fakestt_runs"] zählt die Erkennungen.
+"""
 from collections.abc import AsyncIterable
 
 from homeassistant.components.stt import (
@@ -34,4 +38,6 @@ class FakeProvider(Provider):
         async for chunk in stream:
             RECEIVED["bytes"] += len(chunk)
         self.hass.data["fakestt_bytes"] = RECEIVED["bytes"]
-        return SpeechResult(SENTENCE, SpeechResultState.SUCCESS)
+        self.hass.data["fakestt_runs"] = self.hass.data.get("fakestt_runs", 0) + 1
+        queue = self.hass.data.get("fakestt_queue") or []
+        return SpeechResult(queue.pop(0) if queue else SENTENCE, SpeechResultState.SUCCESS)

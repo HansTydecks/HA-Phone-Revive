@@ -20,6 +20,16 @@ class SatelliteContext(
     var media: MediaCapability? = null
     var camera: CameraCapability? = null
     var soundLevel: SoundLevelCapability? = null
+    var soundEvents: SoundEventsCapability? = null
+
+    /** HA-Ereignis "esphome.phone_revive_<name>" mit Gerätename; für Automationen und Blueprints. */
+    fun haEvent(name: String, data: Map<String, String> = emptyMap()): Boolean =
+        bridge.fireEvent("esphome.phone_revive_$name", data + ("device" to config.nodeName))
+
+    /** Bildschirm einschalten (z. B. bei Alarm), sofern die Bildschirmsteuerung aktiv ist. */
+    fun wakeScreen(@Suppress("UNUSED_PARAMETER") reason: String) {
+        main.post { de.phonerevive.app.kiosk.KioskBus.requestScreen?.invoke(true) }
+    }
 }
 
 /** Eine Fähigkeit des Geräts (Kamera, Sensoren, ...). Registriert ihre Entities in [start]. */
