@@ -113,8 +113,8 @@ async def main() -> int:
         if svc:
             await hass.services.async_call("esphome", svc, {"frequency": 38000, "pattern": "9000,4500"}, blocking=True)
             await settle()
-            text = first("text")
-            check(f"Aktion ausgeführt ({hass.states.get(text).state})", hass.states.get(text).state == "IR 38000 9000,4500")
+            done = [t.entity_id for t in hass.states.async_all("text") if t.state == "IR 38000 9000,4500"]
+            check(f"Aktion ausgeführt ({done})", bool(done))
 
         # Rückkanal: Gerät ruft eine HA-Aktion auf (so schaltet es z. B. die Steckdose) ...
         btn = next(s.entity_id for s in ents if s.entity_id.startswith("button.") and "aktion" in s.entity_id)

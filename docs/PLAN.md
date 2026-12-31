@@ -11,12 +11,23 @@ Umgesetzt und getestet:
   Kamera, Geräte-Aktionen, Rückkanal Gerät → HA).
 - **App:** Dienst mit Watchdog und Neustart nach Absturz, alle Fähigkeiten aus Abschnitt 6
   (Kamera mit MJPEG statt RTSP), Kiosk mit WebView, Lite-Panel und Bildmodus, Assistent,
-  Admin-Bereich, Updates über GitHub-Releases. Baut mit minSdk 19, Lint ohne Fehler.
+  Admin-Bereich, Updates (inzwischen über HA im Heimnetz). Baut mit minSdk 19, Lint ohne Fehler.
 - **HA:** vier Blueprints, im echten HA-Kern getestet; Integration `phone_revive` (HACS) für die
   Flotten-Übersicht mit Sammel-Aktionen.
 - **Geräte-Tests** mit der Release-APK auf Emulatoren mit Android 4.4, 7 und 14 gegen einen echten
   HA-Kern, siehe [TESTPROTOKOLL.md](TESTPROTOKOLL.md). Dabei gefundene Fehler sind behoben.
 - **CI und Release** über GitHub Actions.
+- **Ausbau (zweite Runde):** Wake-Word auf dem Gerät (microWakeWord, auch Android 4.4),
+  Timer und Weiterreden im Sprachassistenten, Geräusch-Erkennung (Rauchmelder/CO ohne KI, YAMNet
+  für Glasbruch, Baby, Hund …), Gesichtserkennung und Barcode-Scanner, Türkontakt über den
+  Magnetsensor, Tasten und Gesten, Hinweise mit Kamerabild und Antwortknöpfen, NFC-Tags,
+  SMS-Gateway, Sprachnachrichten von Raum zu Raum.
+- **Nur Heimnetz:** keine Internet-Zugriffe der App; Updates und BOINC über HA bzw. einen Proxy
+  im LAN; das Gerät meldet, ob es ins Internet käme ([SICHERHEIT.md](SICHERHEIT.md)).
+- **Neuer Assistent:** erkennt und testet die Hardware, fragt nach dem Zweck und Raum, bindet
+  das Gerät selbst in HA ein und schlägt Steckdose und PV-Sensor vor.
+- **Werkzeuge für ein lokales Sprachmodell:** Dienste und Skript-Blueprints, die Assist als
+  Werkzeuge nutzen kann ([LLM.md](LLM.md)).
 
 Abweichungen vom Plan:
 
@@ -24,7 +35,7 @@ Abweichungen vom Plan:
   BOINC-Client ausführbar und Kamera/Mikrofon im Hintergrunddienst ohne Zusatzregeln nutzbar.
   Nachteil: Play Protect warnt bei der Installation.
 - Kamera über die Camera1-API auf allen Versionen (läuft von 4.4 bis heute), Stream als MJPEG.
-- Wake-Word erkennt HA (openWakeWord, Dauer-Streaming), nicht das Gerät.
+- Wake-Word: zuerst über HA (openWakeWord), inzwischen auch auf dem Gerät (microWakeWord).
 - BOINC läuft schon ab Android 4.4 (die offiziellen Binärdateien brauchen API 16).
 - Ava Pro wurde nicht als Code-Quelle genutzt; das Protokoll folgt `api.proto` von aioesphomeapi.
 
@@ -33,8 +44,6 @@ Bewusst nicht umgesetzt (Entscheidung für v1):
 - **RTSP/H.264-Stream:** MJPEG läuft auf jedem Gerät ab 4.4 ohne Hardware-Encoder-Eigenheiten.
   Wer RTSP oder WebRTC braucht, lässt go2rtc den MJPEG-Stream umsetzen (siehe EINRICHTUNG.md).
   Ein eigener H.264-Encoder würde je Gerät andere MediaCodec-Fehler bringen und Wärme erzeugen.
-- **Wake-Word auf dem Gerät:** HA erkennt das Wake-Word (openWakeWord) im Dauer-Stream. Eine
-  Erkennung auf dem Gerät bräuchte TensorFlow Lite (minSdk 21+, deutlich größere APK).
 - **Übersetzungen:** Die App ist deutschsprachig. Englische Texte gibt es in der HA-Integration.
 
 Sprachassistent (echte Assist-Pipeline, auf Android 7), Bluetooth-Proxy (gegen die

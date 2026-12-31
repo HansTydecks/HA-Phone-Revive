@@ -9,6 +9,14 @@ Eine APK für alle Geräte, ein Einrichtungsassistent, danach läuft alles über
 - **Rechnen mit Sonnenstrom:** Scheint die Sonne ordentlich, rechnet das Gerät für ein
   gemeinnütziges Forschungsprojekt (BOINC: Einstein@Home, World Community Grid, …).
   Bei Wärme, leerem Akku oder Bedienung pausiert es von selbst.
+- **Nur Heimnetz:** Die Geräte sprechen nur mit Home Assistant und brauchen kein Internet,
+  auch nicht für Updates ([docs/SICHERHEIT.md](docs/SICHERHEIT.md)).
+- **Satelliten-Funktionen:** Sprachassistent mit Wake-Word auf dem Gerät, Timer, Durchsagen,
+  Geräusch-Erkennung (Rauchmelder, Glasbruch, Baby …), Kamera mit Gesichtserkennung und
+  Barcode-Scanner, Türkontakt, Hinweise mit Kamerabild und Knöpfen, NFC, SMS, Sprachnachrichten,
+  Bluetooth-Proxy, IR.
+- **Für ein lokales Sprachmodell:** Werkzeuge wie „Zeig die Haustür im Wohnzimmer“ oder
+  „Durchsage im Kinderzimmer“ ([docs/LLM.md](docs/LLM.md)).
 - **Zwei Protokolle:** ESPHome-API (HA findet das Gerät automatisch, mit Sprachassistent und
   Bluetooth-Proxy) und MQTT mit Discovery.
 
@@ -31,12 +39,13 @@ Profil auch später in HA wechseln.
 
 1. APK aus den [Releases](https://github.com/HansTydecks/HA-Phone-Revive/releases) auf das Gerät
    laden und installieren (Installation aus unbekannten Quellen erlauben).
-2. App öffnen, den Assistenten durchgehen. Am Ende zeigt er den Verschlüsselungsschlüssel.
-3. In Home Assistant meldet sich das Gerät unter **Einstellungen → Geräte & Dienste** als
-   „Neu entdeckt: ESPHome“. Hinzufügen, Schlüssel eingeben.
-4. In den Optionen der ESPHome-Integration **„Aktionen ausführen erlauben“** einschalten
-   (für Steckdose, PV-Wert und Lite-Panel).
-5. Optional Blueprints importieren (siehe unten).
+2. App öffnen. Der Assistent findet Home Assistant, testet die Hardware, fragt, wofür das Gerät
+   da ist und in welchem Raum es hängt.
+3. **„Automatisch einbinden“** und einmal als HA-Administrator anmelden: das Gerät richtet sich
+   selbst in HA ein (verschlüsselt, im richtigen Bereich, Aktionen erlaubt) und schlägt Steckdose
+   und PV-Sensor vor. Von Hand geht es auch: „Neu entdeckt: ESPHome“, Schlüssel eingeben,
+   Aktionen erlauben.
+4. Optional Blueprints importieren (siehe unten).
 
 Ausführlich: [docs/EINRICHTUNG.md](docs/EINRICHTUNG.md) · Alle Entities:
 [docs/ENTITIES.md](docs/ENTITIES.md)
@@ -49,6 +58,14 @@ Ausführlich: [docs/EINRICHTUNG.md](docs/EINRICHTUNG.md) · Alle Entities:
 | [PV-Rechnen](ha/blueprints/automation/phone_revive/pv_rechnen.yaml) | Bei Überschuss rechnen, nach Priorität so viele Geräte wie der Überschuss trägt |
 | [Bildschirm bei Bewegung](ha/blueprints/automation/phone_revive/bewegung_bildschirm.yaml) | Panel an bei Bewegung, nach Wartezeit aus |
 | [Aktionen über MQTT](ha/blueprints/automation/phone_revive/mqtt_aktionen.yaml) | Nur bei MQTT: Aktionswünsche der Geräte ausführen (mit Erlaubt-Liste) |
+| [Geräusch melden](ha/blueprints/automation/phone_revive/geraeusch_melden.yaml) | Rauchmelder, Glasbruch, Baby … → Hinweis auf allen Displays und eigene Aktionen |
+| [Klingel](ha/blueprints/automation/phone_revive/klingel_popup.yaml) | Kamerabild mit „Öffnen/Ignorieren“ auf den Displays |
+| [Barcode → Einkaufsliste](ha/blueprints/automation/phone_revive/barcode_einkaufsliste.yaml) | Packung vor die Kamera halten |
+| [Sprachnachricht weiterleiten](ha/blueprints/automation/phone_revive/sprachnachricht_weiterleiten.yaml) | Nachricht im Zielraum abspielen |
+
+Skript-Blueprints für Assist und ein lokales Sprachmodell liegen in
+[ha/blueprints/script/phone_revive](ha/blueprints/script/phone_revive) (Hinweis, Kamerabild,
+Durchsage, Bildschirm, SMS, Sprachnachricht), siehe [docs/LLM.md](docs/LLM.md).
 
 Importieren: in HA unter **Einstellungen → Automationen → Blueprints → Blueprint importieren**
 die GitHub-URL der Datei einfügen.
@@ -57,7 +74,9 @@ die GitHub-URL der Datei einfügen.
 
 `custom_components/phone_revive` findet alle Phone-Revive-Geräte (ESPHome und MQTT) und zeigt
 Sensoren wie *Geräte online*, *Rechnende Geräte* oder *Geräte mit Akku-Warnung*, mit Details
-pro Gerät. Aktionen für alle Geräte: Updates installieren, Apps neu starten, Rechnen erlauben.
+pro Gerät. Aktionen für alle Geräte: Updates installieren (die APK liefert HA im Heimnetz aus), Apps neu
+starten, Rechnen erlauben. Dazu Dienste mit Raumnamen: `phone_revive.popup`, `durchsage`,
+`bildschirm`, `sms_senden`, `sprachnachricht_aufnehmen`.
 In HACS dieses Repository als benutzerdefiniertes Repository (Typ Integration) hinzufügen.
 
 ## Aufbau

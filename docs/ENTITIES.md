@@ -81,3 +81,75 @@ Die IDs in HA entstehen aus dem Gerätenamen und dem Anzeigenamen, z. B.
 | compute_cpu, compute_max_temp | CPU-Anteil, Temperaturgrenze |
 | compute_project, compute_account_key | BOINC-Projekt und Konto-Schlüssel |
 | compute_running, compute_reason, compute_tasks, compute_progress, compute_credit | Status |
+
+## Sprachassistent und Timer (nur ESPHome)
+
+| Objekt-ID | Name |
+|---|---|
+| assist_wake, assist_beep | Wake-Word (auf dem Gerät: Okay Nabu, Hey Jarvis, Alexa, Hey Mycroft), Signalton |
+| mic_effects, mic_gain | Mikrofon-Filter (Echo, Rauschen), Verstärkung |
+| timer_remaining, timers, timer_event, alarm_stop | Timer per Sprache: Restzeit, Liste, Ereignis, Klingeln stoppen |
+
+## Geräusche (alles auf dem Gerät)
+
+| Objekt-ID | Name |
+|---|---|
+| smoke_alarm_heard, co_alarm_heard | Rauchmelder-/CO-Melder-Alarm hörbar (Ton-Muster T3/T4, läuft immer) |
+| sound_glasbruch, sound_baby, sound_hund | Glasbruch, Baby weint, Hund bellt |
+| sound_event, sound_last | Ereignis mit der Art, zuletzt gehört |
+| sound_ai, sound_sensitivity | KI-Erkennung (YAMNet) an/aus, Empfindlichkeit |
+
+## Kamera: Gesichter und Barcodes
+
+| Objekt-ID | Name |
+|---|---|
+| presence, faces, presence_enabled, presence_hold, wake_on_face | Anwesenheit über Gesichtserkennung, Bildschirm bei Gesicht an |
+| barcode, barcode_scanned, barcode_enabled | Barcode-Scanner (Strichcode, QR) |
+
+## Bedienung, Tür, Funk
+
+| Objekt-ID | Name |
+|---|---|
+| gesture, volume_keys_to_ha | Tasten und Gesten als Ereignis (taste_lauter/leiser, doppeltipp, langdruck, wischen_links/rechts, schuetteln, winken) |
+| popup_answer | Antwort auf den letzten Hinweis |
+| door, door_field, door_calibrate, door_threshold, door_calibrated | Türkontakt über den Magnetsensor (Magnet an die Tür, Tür zu, kalibrieren) |
+| nfc_tag | Letzter NFC-Tag (zusätzlich als HA-Tag, für Tag-Automationen) |
+| sms_allowed, sms_last, sms_sent | SMS-Gateway: erlaubte Nummern, letzte SMS, Zähler |
+| intercom_record, intercom_recording, intercom_last | Sprachnachricht aufnehmen, Adresse der letzten Nachricht (1 h im Heimnetz) |
+
+## Sicherheit (immer)
+
+| Objekt-ID | Name |
+|---|---|
+| internet_reachable | Internet erreichbar (sollte aus sein, siehe [SICHERHEIT.md](SICHERHEIT.md)) |
+| mobile_data | Mobile Daten aktiv |
+| internet_check | Internet-Sperre alle 15 min prüfen |
+| clock_offset, set_clock | Uhr-Abweichung zu HA, Uhr nach HA stellen (Device Owner oder Root) |
+
+## Aktionen (ESPHome: `esphome.<knoten>_<aktion>`)
+
+Bequemer über die Integration Phone Revive (`phone_revive.popup` usw. mit Raumnamen, siehe [LLM.md](LLM.md)).
+
+| Aktion | Felder |
+|---|---|
+| popup | titel, text, bild_url, knoepfe (bis 4, durch Komma), dauer (s), bild_intervall (s), ton, id |
+| popup_schliessen | id |
+| sms_senden | nummer, text (nur an erlaubte Nummern) |
+| sprachnachricht | sekunden, ziel |
+| ir_senden | frequenz, muster |
+| update_installieren | apk_url, version |
+
+## Ereignisse
+
+Alle mit `device_id` (von HA) und `device` (Knotenname).
+
+| Ereignis | Daten |
+|---|---|
+| esphome.phone_revive_sound | type (rauchmelder, co_melder, glasbruch, baby, hund, katze, klingel, klopfen, schrei, sirene, alarm, telefon, wasser), label, score |
+| esphome.phone_revive_barcode | code, format, type |
+| esphome.phone_revive_door | state (offen, zu) |
+| esphome.phone_revive_gesture | gesture |
+| esphome.phone_revive_popup | id, button, answered |
+| esphome.phone_revive_nfc | tag_id (außerdem als HA-Tag) |
+| esphome.phone_revive_sms | from, text, allowed |
+| esphome.phone_revive_voice_message | url, seconds, target |

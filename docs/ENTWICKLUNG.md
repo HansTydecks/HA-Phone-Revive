@@ -36,6 +36,8 @@ python tests/integration/test_blueprints.py        # Blueprints in einem echten 
 python tests/integration/test_homeassistant.py     # HA-ESPHome-Integration gegen den Demo-Satelliten
 python tests/integration/test_voice.py             # Sprachassistent mit echter Assist-Pipeline
 python tests/integration/test_ble.py               # Bluetooth-Proxy gegen die HA-Bluetooth-Integration
+python tests/integration/test_ha_setup.py          # Wizard „Automatisch einbinden“ und Updates über HA
+python tests/integration/test_ha_tools.py          # Dienste, Skripte als LLM-Werkzeuge, Automations-Blueprints
 ```
 
 Der Demo-Satellit (`android/demo/build/install/demo/bin/demo [--port 6053] [--psk BASE64] [--mqtt tcp://host:1883]`)
@@ -54,12 +56,29 @@ und als `phonerevive-1.2.3.apk` veröffentlichen. Die Geräte finden das Update 
 - `kiosk/*`: Oberfläche (WebView, Lite-Panel, Bild), `KioskBus` verbindet Dienst und Oberfläche
 - `core`: alles, was ohne Android testbar ist (Protokolle, Regelungen)
 
+## Maschinelles Lernen auf alten Geräten
+
+- **Wake-Word:** microWakeWord-Modelle (TFLite, int8) mit einem bitgenauen Nachbau des
+  TFLM-Audio-Frontends in Kotlin (`core/voice`), damit die Merkmale genau denen beim Training
+  entsprechen.
+- **TFLite auf Android 4.4:** Die offizielle Bibliothek braucht Android 5. Mitgeliefert wird
+  `libtflite19.so` (TensorFlow Lite 2.16.1, für API 19 nachgepatcht) plus `libtflshim.so`, eine
+  kleine C-Schicht ohne JNI-Abhängigkeiten zur Java-Version. `TfLiteLoader` wählt zur Laufzeit.
+- **Geräusche:** YAMNet (521 Klassen) für Glasbruch, Baby, Hund …; Rauch- und CO-Melder
+  zusätzlich ohne KI über Goertzel-Filter und das genormte T3/T4-Tonmuster.
+- **Kamera:** Gesichter über `android.media.FaceDetector` bzw. die Kamera-Hardware, Barcodes mit ZXing.
+
 ## Test auf Gerät oder Emulator
 
 ```bash
 adb forward tcp:16053 tcp:6053 && adb forward tcp:18080 tcp:8080
 python tests/integration/test_android_device.py 127.0.0.1 16053 <ESPHome-Schlüssel> [emulator-5554]
 ```
+
+Für den Wizard gegen ein HA auf dem Rechner: der Emulator erreicht den Rechner unter
+`10.0.2.2`; damit HA umgekehrt das Gerät unter `10.0.2.15` findet, `adb forward tcp:6053 tcp:6053`
+und `iptables -t nat -A OUTPUT -d 10.0.2.15 -p tcp --dport 6053 -j DNAT --to-destination 127.0.0.1:6053`
+(mit `sysctl net.ipv4.conf.all.route_localnet=1`).
 
 Startet einen HA-Kern, richtet das Gerät über die ESPHome-Integration ein und prüft Bildschirm,
 Kamera, Stream, Sensoren, Akkuschutz mit Steckdose und die Flotten-Integration. Mit

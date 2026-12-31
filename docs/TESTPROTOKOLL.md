@@ -53,6 +53,40 @@ ESPHome-Integration. Skript: `tests/integration/test_android_device.py`.
 11. Ohne Bluetooth oder Standort scannte die App stumm ins Leere; jetzt zeigt „Bluetooth-Status“
     den Grund.
 
+## Neuer Assistent auf Android 4.4 gegen echtes HA (Emulator API 19, HA 2026.2)
+
+| Prüfung | Ergebnis |
+|---|---|
+| HA im Heimnetz gefunden (Netz-Scan, kein mDNS im Emulator) | ✓ `http://10.0.2.2:8123` |
+| Internet-Prüfung warnt, wenn das Gerät ins Internet kommt | ✓ |
+| Gerätetests: Testton, Wake-Word „Okay Nabu“ aus eingespielter Aufnahme erkannt, Kamera-Vorschau, Live-Sensorwerte | ✓ |
+| Zweck-Karten zeigen Einschränkungen (Sensor-Box: „Bluetooth-Proxy fehlt“) | ✓ |
+| Automatisch einbinden: Login, ESPHome-Eintrag mit Schlüssel, Bereich, Aktionen erlaubt | ✓ (43 Entities, Eintrag „loaded“) |
+| Steckdose aus HA vorausgewählt („Steckdose Küche Tablet“), eigene Schalter ausgeblendet | ✓ |
+| PV-Sensor aus HA vorgeschlagen („Netzeinspeisung 850 W“) | ✓ |
+| Fertig: Live-Status „Verbunden“ nach Neustart des Dienstes | ✓ |
+| Zweiter Durchlauf von vorn (App-Daten gelöscht) | ✓ |
+
+Dabei gefunden und behoben:
+
+12. Nach einem Neustart des Dienstes blieb HA am alten ESPHome-Server hängen: `stop()` trennte erst
+    die Verbindungen und schloss dann den Socket, HA verband sich dazwischen neu. Jetzt wird erst
+    der Socket geschlossen; Verbindungen, die während des Stoppens ankommen, werden abgewiesen.
+13. Absturz im Gerät-Schritt auf Android 4.4: `"85 %, …".format()` las „%,“ als Formatangabe.
+14. Umlaute im Gerätenamen wurden zu Bindestrichen („k-che“), jetzt „kueche“.
+15. Wurde der Assistent erneut geöffnet, setzte er die gewählten Funktionen auf die Standardwerte zurück.
+16. Unter Android 4.4 wurde der adb-Befehl für den Device Owner angezeigt, den es dort nicht gibt.
+17. Ohne Farb-Emoji (Android vor 6) erschienen leere Kästchen; jetzt ohne Symbole bzw. „!“.
+
+## Werkzeuge für ein Sprachmodell (`test_ha_tools.py`, echtes HA, auch in der CI)
+
+23 Prüfungen: Dienste mit Raumnamen („in der Küche“), Fehlermeldung mit Raumliste bei unbekanntem
+Raum, alle sechs Skript-Blueprints, Skripte als LLM-Werkzeuge (Name, Beschreibung, Felder über die
+Assist-API), Geräusch-Hinweis mit eigener Aktion, Klingel mit Kamerabild und „Öffnen“, Barcode auf
+die Einkaufsliste, Sprachnachricht im Zielraum. Gefunden und behoben: HA liest `"+49…"` und
+Barcodes in Vorlagen als Zahl (das + und führende Nullen gingen verloren); eine Bedingung mit
+Bereichs-ID statt Wahrheitswert war nie erfüllt.
+
 ## Ohne Android-Gerät mit dem Demo-Satelliten (auch in der CI)
 
 Der Demo-Satellit nutzt denselben Core wie die App:

@@ -10,23 +10,42 @@
 
 ## 2. Assistent
 
-Beim ersten Start führt der Assistent durch:
+Beim ersten Start führt der Assistent in neun Schritten durch alles. Eine Leiste oben zeigt, wo
+man ist; „Zurück“ geht immer.
 
-1. **Gerätetest:** Kameras, Sensoren, Bluetooth LE, IR-Sender, Root, WebView-Version.
-2. **Profil:** Wandpanel, Kamera, Sprach-Satellit, … (später in HA änderbar).
-3. **Fähigkeiten:** Vorauswahl je Profil; nicht vorhandene sind ausgegraut.
-4. **Verbindung:** ESPHome (empfohlen), MQTT oder beides. Name, Bereich, Broker-Daten.
-5. **Anzeige und PIN:** Dashboard-URL bzw. Lite-Panel; Admin-PIN (mind. 4 Ziffern).
-6. **Akkuschutz:** Grenzen (Standard 20/80 %), Steckdose, „ohne Akku“.
-7. **PV-Rechnen:** Projekt, Konto-Schlüssel, Überschuss-Sensor.
-8. **Berechtigungen und Kiosk:** Kamera/Mikrofon/Standort, Akku-Optimierung aus, Device Owner.
-9. **Fertig:** Schlüssel für HA, Satellit startet.
+1. **Start:** prüft das WLAN, sucht Home Assistant im Heimnetz (mDNS, `homeassistant.local`,
+   Netz-Scan auf Port 8123) und testet, ob das Gerät ins Internet kommt (soll es nicht, siehe
+   [SICHERHEIT.md](SICHERHEIT.md)).
+2. **Gerät:** zeigt, was eingebaut ist, mit Tests zum Ausprobieren: Testton, Mikrofon-Pegel,
+   Wake-Word sprechen („Okay Nabu“ usw., Erkennung auf dem Gerät), Kamera-Vorschau mit
+   Gesichtserkennung, Live-Sensorwerte (Hand vors Display, Magnet für den Türkontakt),
+   Bluetooth-Suche, NFC-Tag antippen. Dazu Akku, Root, Android-Version.
+3. **Zweck:** Wandpanel, Panel mit Kamera, Sprach-Satellit, Küchen-Assistent, Türstation,
+   Überwachung, Info-Display, Sensor-Box, Rechenknoten. Jede Karte sagt, ob das Gerät dafür
+   taugt („Eingeschränkt: Kamera fehlt“). Dann den Raum antippen; der Name in HA wird
+   vorgeschlagen („Küche Assistent“).
+4. **Funktionen:** Vorauswahl je Zweck, in Gruppen; was die Hardware nicht kann, steht grau darunter.
+5. **Verbinden:** Am einfachsten **„Automatisch einbinden“**: einmal mit einem HA-Administrator
+   anmelden. Die App richtet die verschlüsselte ESPHome-Verbindung selbst ein, legt das Gerät im
+   gewählten Bereich an, erlaubt ihm Aktionen und liest Steckdosen und Sensoren für die nächsten
+   Schritte. Das Passwort wird nicht gespeichert, die Anmeldung danach widerrufen.
+   Alternativ von Hand (Schlüssel eingeben) oder MQTT.
+6. **Energie:** Steckdose für das Laden aus HA wählen (die passende ist meist vorausgewählt,
+   z. B. „Steckdose Küche Tablet“), Ladebereich 20–80 %, „ohne Akku“. Mit Root schaltet die App
+   das Laden selbst. Bei PV-Rechnen: Überschuss-Sensor aus HA, Projekt, Proxy im Heimnetz.
+7. **Anzeige und PIN:** HA-Dashboard (Adresse vorausgefüllt) oder Lite-Panel bei alter WebView;
+   Admin-PIN (mind. 4 Ziffern).
+8. **Rechte:** fragt die nötigen Berechtigungen gleich ab; Akku-Optimierung aus, Kiosk-Sperre
+   (Device Owner ab Android 5, darunter Vollbild als Startbildschirm).
+9. **Fertig:** Zusammenfassung, Live-Status der HA-Verbindung und Ideen für den Anfang.
 
 Admin-Zugang später: **5× schnell in die obere linke Ecke tippen**, dann PIN.
 
 ## 3. In Home Assistant
 
 ### ESPHome (empfohlen)
+
+Mit „Automatisch einbinden“ im Assistenten sind die Schritte 1 und 2 schon erledigt.
 
 1. **Einstellungen → Geräte & Dienste:** „Neu entdeckt: ESPHome“ → Hinzufügen → Schlüssel aus
    dem Assistenten eingeben. Wird nichts entdeckt (z. B. andere VLANs): Integration
@@ -35,9 +54,10 @@ Admin-Zugang später: **5× schnell in die obere linke Ecke tippen**, dann PIN.
    **„Erlauben, dass das Gerät Home-Assistant-Aktionen ausführt“** einschalten. Das braucht die App
    für: Steckdose schalten, PV-Wert lesen, Lite-Panel-Kacheln.
 3. Sprach-Satellit: Beim Gerät erscheint ein Assist-Satellit. Pipeline wählen
-   (**Einstellungen → Sprachassistenten**). Für Wake-Word den Schalter
-   „Wake-Word in HA (Dauer-Streaming)“ einschalten und im Satelliten ein Wake-Word wählen
-   (braucht openWakeWord). Ohne Wake-Word: Mikrofon-Taste im Kiosk oder Taste „Assist starten“.
+   (**Einstellungen → Sprachassistenten**). Das Wake-Word erkennt das Gerät selbst
+   (microWakeWord, auch auf Android 4.4); Auswahl unter „Wake-Word“. Alternativ den Schalter
+   „Wake-Word in HA (Dauer-Streaming)“ (braucht openWakeWord). Ohne Wake-Word: Mikrofon-Taste
+   im Kiosk oder Taste „Assist starten“. Mit einem lokalen Sprachmodell: siehe [LLM.md](LLM.md).
 4. Bluetooth-Proxy: wird automatisch genutzt, sobald die Fähigkeit aktiv ist und die
    Standort-Berechtigung erteilt wurde.
 

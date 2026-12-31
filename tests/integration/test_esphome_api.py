@@ -47,7 +47,8 @@ async def run_case(psk: str | None) -> None:
         for k in (SensorInfo, BinarySensorInfo, TextSensorInfo, SwitchInfo, NumberInfo,
                   SelectInfo, TextInfo, LightInfo, ButtonInfo, EventInfo, CameraInfo):
             assert k in kinds, f"{k.__name__} fehlt"
-        assert services and services[0].name == "send_ir", services
+        ir = next((s for s in services if s.name == "send_ir"), None)
+        assert ir is not None, services
         by_id = {e.object_id: e for e in entities}
 
         states: dict[int, object] = {}
@@ -76,7 +77,7 @@ async def run_case(psk: str | None) -> None:
         assert abs(states[by_id["screen"].key].brightness - 0.25) < 0.01
 
         # Benutzeraktion
-        await client.execute_service(services[0], {"frequency": 38000, "pattern": "100,200"})
+        await client.execute_service(ir, {"frequency": 38000, "pattern": "100,200"})
         await asyncio.sleep(0.8)
         assert states[by_id["say"].key].state == "IR 38000 100,200", states[by_id["say"].key]
 
